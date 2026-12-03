@@ -42,7 +42,8 @@ def test_analytics_types_are_dataclasses():
 
 def test_analytics_does_not_depend_on_fastapi_or_sqlalchemy():
     code = (
-        "import sys, app.analytics, app.analytics.constants, app.analytics.types; "
+        "import sys, app.analytics, app.analytics.constants, app.analytics.types, "
+        "app.analytics.metrics, app.analytics.recommender; "
         "assert 'fastapi' not in sys.modules; "
         "assert 'sqlalchemy' not in sys.modules"
     )

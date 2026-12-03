@@ -60,7 +60,9 @@ def generate_recommendations(topics: list[TopicStatResult]) -> RecommendationSet
         has_rated_topic = True
 
         avg = Decimal(str(topic.avg_pct))
-        wrong_rate = Decimal(str(topic.wrong_rate_pct))
+        wrong_rate = (
+            Decimal(str(topic.wrong_rate_pct)) if topic.wrong_rate_pct is not None else Decimal(0)
+        )
         reasons: list[ReasonResult] = []
 
         if topic.label == "weak":
@@ -73,7 +75,7 @@ def generate_recommendations(topics: list[TopicStatResult]) -> RecommendationSet
                 )
             )
 
-        if wrong_rate >= WRONG_RATE_TRIGGER:
+        if topic.wrong_rate_pct is not None and wrong_rate >= WRONG_RATE_TRIGGER:
             reasons.append(
                 ReasonResult(
                     code="many_wrong_answers",

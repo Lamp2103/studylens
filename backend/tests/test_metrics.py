@@ -1,0 +1,238 @@
+"""Unit test cho `app/analytics/metrics.py` (W3-C2): các ca biên và đối chiếu reference_metrics."""
+
+from datetime import date, datetime
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select
+
+from app.analytics.constants import TOPIC_TREND_THRESHOLD, VN_TZ
+from app.analytics.metrics import (
+    compute_current_week,
+    compute_student_metrics,
+    compute_topic_results,
+    fmt_vn,
+    group_strengths_weaknesses,
+    label_for,
+    r1,
+    trend_for,
+)
+from app.analytics.types import (
+    AssessmentInput,
+    CourseInput,
+    ResultInput,
+    StudentCourseData,
+    StudySessionInput,
+    TopicInput,
+)
+from app.models import Course, User
+from app.seed.seed_data import DEMO_COURSE_CODE, seed_demo_data
+from app.services.learning import load_student_course_data
+from tests import reference_metrics as ref
+
+D = Decimal
+NOW = datetime(2026, 11, 12, 18, 0, tzinfo=VN_TZ)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (74.99999999999999, "75.0"),
+        (74.95, "75.0"),
+        (74.94, "74.9"),
+        (49.95, "50.0"),
+        (0.05, "0.1"),
+        (100, "100.0"),
+    ],
+)
+def test_r1_half_up_and_float_noise(raw, expected):
+    assert r1(raw) == D(expected)
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [(D("45.0"), "45"), (D("78.3"), "78,3"), (D("100.0"), "100"), (D("0.0"), "0")],
+)
+def test_fmt_vn(value, text):
+    assert fmt_vn(value) == text
+
+
+@pytest.mark.parametrize(
+    ("avg", "done", "expected"),
+    [
+        (75.0, 2, "strong"),
+        (74.96, 2, "strong"),
+        (74.94, 2, "medium"),
+        (50.0, 2, "medium"),
+        (49.95, 2, "medium"),
+        (49.94, 2, "weak"),
+        (0.0, 2, "weak"),
+        (95.0, 1, "insufficient"),
+        (None, 0, "no_data"),
+    ],
+)
+def test_label_for_boundaries(avg, done, expected):
+    assert label_for(avg, done) == expected
+
+
+@pytest.mark.parametrize(
+    ("delta", "threshold", "expected"),
+    [
+        (D("5.0"), D("5"), "up"),
+        (D("4.9"), D("5"), "stable"),
+        (D("-4.9"), D("5"), "stable"),
+        (D("-5.0"), D("5"), "down"),
+        (None, D("5"), "insufficient"),
+        (D("9.9"), TOPIC_TREND_THRESHOLD, "stable"),
+        (D("-10.0"), TOPIC_TREND_THRESHOLD, "down"),
+    ],
+)
+def test_trend_for_boundaries(delta, threshold, expected):
+    assert trend_for(delta, threshold) == expected
+
+
+@pytest.mark.parametrize(
+    ("today", "expected"),
+    [
+        (date(2026, 10, 11), 0),
+        (date(2026, 10, 12), 1),
+        (date(2026, 10, 18), 1),
+        (date(2026, 10, 19), 2),
+        (date(2026, 11, 12), 5),
+        (date(2027, 1, 1), 6),
+    ],
+)
+def test_compute_current_week_clamping(today, expected):
+    assert compute_current_week("2026-10-12", 6, today) == expected
+
+
+def test_edge_cases_no_results_week0_skipped_week_and_study_time():
+    course = CourseInput(id=1, code="DEMO101", name="DSA", start_date="2026-10-12", total_weeks=4)
+    topics = [
+        TopicInput(id=1, name="Chủ đề 1", order_no=1),
+        TopicInput(id=2, name="Chủ đề 2", order_no=2),
+    ]
+    assessments = [
+        AssessmentInput(
+            id=1,
+            topic_id=1,
+            title="BT1",
+            type="exercise",
+            week_no=1,
+            total_questions=10,
+            max_score=10.0,
+        ),
+        AssessmentInput(
+            id=2,
+            topic_id=1,
+            title="BT2",
+            type="exercise",
+            week_no=3,
+            total_questions=10,
+            max_score=10.0,
+        ),
+        AssessmentInput(
+            id=3,
+            topic_id=2,
+            title="BT3",
+            type="exercise",
+            week_no=3,
+            total_questions=10,
+            max_score=10.0,
+        ),
+    ]
+
+    # Môn chưa bắt đầu (tuần 0) và chưa làm bài nào
+    empty_data = StudentCourseData(
+        course=course, topics=topics, assessments=assessments, results=[]
+    )
+    m0 = compute_student_metrics(empty_data, today=date(2026, 10, 11))
+    assert m0.current_week == 0
+    assert m0.average_pct is None
+    assert m0.completion.assigned == 0 and m0.completion.pct is None
+    assert m0.trend.status == "insufficient" and m0.trend.delta_pct is None
+    assert all(w.state == "future" and w.avg_pct is None for w in m0.weeks)
+    assert m0.lowest_topic is None and m0.highest_topic is None
+
+    # Bỏ trống tuần 2: xu hướng tuần so tuần 3 với tuần 1; làm lại bài điểm thấp hơn vẫn lấy lần cuối
+    results = [
+        ResultInput(
+            id=1,
+            assessment_id=1,
+            attempt_no=1,
+            score=9.0,
+            wrong_count=1,
+            started_at=None,
+            completed_at="2026-10-14T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+        ResultInput(
+            id=2,
+            assessment_id=1,
+            attempt_no=2,
+            score=6.0,
+            wrong_count=4,
+            started_at=None,
+            completed_at="2026-10-15T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+        ResultInput(
+            id=3,
+            assessment_id=2,
+            attempt_no=1,
+            score=0.0,
+            wrong_count=10,
+            started_at=None,
+            completed_at="2026-10-28T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+    ]
+    # Phiên học: 23:30 CN tuần 2 giờ VN (16:30 UTC CN) -> KHÔNG thuộc tuần 3;
+    # 00:15 thứ Hai tuần 3 giờ VN (17:15 UTC CN) -> THUỘC tuần 3!
+    sessions = [
+        StudySessionInput(started_at="2026-10-25T16:30:00.000Z", duration_seconds=90),
+        StudySessionInput(started_at="2026-10-25T17:15:00.000Z", duration_seconds=125),
+    ]
+    data = StudentCourseData(
+        course=course,
+        topics=topics,
+        assessments=assessments,
+        results=results,
+        study_sessions=sessions,
+    )
+    m3 = compute_student_metrics(data, today=date(2026, 10, 29))
+    assert m3.current_week == 3
+    assert m3.trend.latest_week == 3 and m3.trend.previous_week == 1
+    assert m3.trend.delta_pct == -60.0 and m3.trend.status == "down"
+    assert m3.study_time.total_minutes == (90 + 125) // 60
+    assert m3.study_time.current_week_minutes == 125 // 60
+    assert m3.topics[0].avg_pct == 30.0 and m3.topics[0].label == "weak"
+
+    grouped = group_strengths_weaknesses(m3.topics)
+    assert [t.id for t in grouped.weak] == [1]
+    assert [t.id for t in grouped.no_data] == [2]
+
+    detail = compute_topic_results(data, topic_id=1, today=date(2026, 10, 29))
+    assert detail is not None
+    assert detail.assessments[0].latest is not None
+    assert detail.assessments[0].latest.attempt_no == 2
+    assert detail.assessments[0].latest.pct == 60.0
+
+
+@pytest.mark.parametrize("username", ["sv01", "sv02", "sv03", "sv04", "sv05"])
+def test_compute_student_metrics_matches_reference_on_seed_data(session, username):
+    seed_demo_data(session, now=NOW)
+    session.commit()
+    user = session.scalar(select(User).where(User.username == username))
+    course = session.scalar(select(Course).where(Course.code == DEMO_COURSE_CODE))
+
+    expected = ref.compute(session, user.id, course, NOW.date())
+    actual = compute_student_metrics(load_student_course_data(session, user.id), today=NOW.date())
+
+    assert actual.average_pct == expected.overall_avg_pct
+    assert (actual.completion.done, actual.completion.assigned) == expected.completion
+    assert actual.trend.status == expected.trend
+    assert actual.trend.delta_pct == expected.trend_delta
+    assert {
+        w.week_no: w.avg_pct for w in actual.weeks if w.avg_pct is not None
+    } == expected.weekly_avg

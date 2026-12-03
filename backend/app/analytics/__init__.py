@@ -1,4 +1,4 @@
-"""Tầng phân tích chỉ số học tập và gợi ý ôn tập (độc lập khỏi FastAPI)."""
+"""Tầng phân tích chỉ số học tập và gợi ý ôn tập (độc lập khỏi FastAPI và SQLAlchemy)."""
 
 from app.analytics.constants import (
     DECLINE_CAP,
@@ -15,6 +15,17 @@ from app.analytics.constants import (
     WEEK_TREND_THRESHOLD,
     WRONG_RATE_TRIGGER,
 )
+from app.analytics.metrics import (
+    compute_current_week,
+    compute_student_metrics,
+    compute_topic_results,
+    fmt_vn,
+    group_strengths_weaknesses,
+    label_for,
+    r1,
+    trend_for,
+)
+from app.analytics.recommender import generate_recommendations
 from app.analytics.types import (
     AssessmentInput,
     AssessmentProgressResult,
@@ -80,4 +91,13 @@ __all__ = [
     "W_WRONG",
     "WeekProgressResult",
     "WeekTopicResult",
+    "compute_current_week",
+    "compute_student_metrics",
+    "compute_topic_results",
+    "fmt_vn",
+    "generate_recommendations",
+    "group_strengths_weaknesses",
+    "label_for",
+    "r1",
+    "trend_for",
 ]
