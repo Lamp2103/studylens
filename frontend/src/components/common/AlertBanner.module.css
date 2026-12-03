@@ -1,0 +1,67 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-size: 0.9375rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.messageGroup {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.icon {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.error {
+  background-color: var(--color-weak-bg);
+  color: var(--color-weak-text);
+  border-color: var(--color-weak-border);
+}
+
+.success {
+  background-color: var(--color-strong-bg);
+  color: var(--color-strong-text);
+  border-color: var(--color-strong-border);
+}
+
+.info {
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+  border-color: var(--color-info-border);
+}
+
+.fieldList {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.875rem;
+}
+
+.retryBtn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid currentColor;
+  background: var(--color-surface);
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.retryBtn:hover {
+  opacity: 0.85;
+}
