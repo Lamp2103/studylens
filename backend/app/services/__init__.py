@@ -12,8 +12,10 @@ from app.services.recommendations import (
     get_recommendations,
     regenerate_recommendations,
 )
+from app.services.results import create_result
 
 __all__ = [
+    "create_result",
     "get_dashboard_summary",
     "get_recommendations",
     "get_strengths_weaknesses",
