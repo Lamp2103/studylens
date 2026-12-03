@@ -1,0 +1,26 @@
+/* Biến CSS (Design Tokens) cơ bản cho StudyLens — bảo đảm độ tương phản ≥ 4.5:1 (NFR04, NFR11) */
+:root {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #eff1f5;
+  --color-border: #d0d5dd;
+  --color-border-strong: #98a2b3;
+
+  --color-text: #101828;
+  --color-text-muted: #475467;
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-primary-contrast: #ffffff;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
