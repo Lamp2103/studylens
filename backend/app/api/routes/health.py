@@ -13,6 +13,7 @@ router = APIRouter(tags=["health"])
 
 @router.get(
     "/health",
+    operation_id="getHealth",
     response_model=HealthResponse,
     summary="Kiểm tra tình trạng hệ thống",
     responses={503: {"model": HealthResponse, "description": "Không kết nối được cơ sở dữ liệu"}},
