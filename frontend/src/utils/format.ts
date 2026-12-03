@@ -4,6 +4,7 @@
  */
 import type {
   AssessmentStatus,
+  AssessmentType,
   DeltaPct,
   Label,
   PercentOrNull,
@@ -53,6 +54,12 @@ export const ASSESSMENT_STATUS_TEXT: Record<AssessmentStatus, string> = {
   not_assigned: 'Chưa giao',
   not_done: 'Chưa làm',
   done: 'Đã làm',
+};
+
+export const ASSESSMENT_TYPE_TEXT: Record<AssessmentType, string> = {
+  exercise: 'Bài tập',
+  quiz: 'Quiz',
+  exam: 'Kiểm tra',
 };
 
 export const REASON_CODE_TEXT: Record<ReasonCode, string> = {
@@ -119,4 +126,34 @@ export function formatStudyMinutes(totalMinutes: number): string {
     return `${hours} giờ`;
   }
   return `${hours} giờ ${minutes} phút`;
+}
+
+/** Định dạng thời lượng làm bài từ giây sang phút/giây tiếng Việt. */
+export function formatDurationSeconds(seconds: number | null): string {
+  if (seconds === null) {
+    return '—';
+  }
+  const safe = Math.max(0, Math.round(seconds));
+  if (safe < 60) {
+    return `${safe} giây`;
+  }
+  const minutes = Math.round(safe / 60);
+  return `${minutes} phút`;
+}
+
+/** Định dạng mốc thời gian ISO 8601 sang chuỗi ngắn gọn dễ đọc. */
+export function formatDateTimeVi(iso: string | null): string {
+  if (!iso) {
+    return '—';
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${day}/${month}/${year} ${hours}:${minutes}`;
 }
