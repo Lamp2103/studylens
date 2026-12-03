@@ -220,19 +220,57 @@ def test_edge_cases_no_results_week0_skipped_week_and_study_time():
 
 
 @pytest.mark.parametrize("username", ["sv01", "sv02", "sv03", "sv04", "sv05"])
-def test_compute_student_metrics_matches_reference_on_seed_data(session, username):
+@pytest.mark.parametrize(
+    "check_date",
+    [
+        NOW.date(),  # Tuần 5 (mốc mặc định của dữ liệu mô phỏng)
+        date(2026, 11, 22),  # Tuần 6 (môn kết thúc)
+    ],
+)
+def test_compute_student_metrics_matches_reference_on_seed_data(session, username, check_date):
+    """Đối chiếu tuyệt đối NFR03: mọi chủ đề, mọi tuần, mọi chỉ số khớp reference_metrics."""
     seed_demo_data(session, now=NOW)
     session.commit()
     user = session.scalar(select(User).where(User.username == username))
     course = session.scalar(select(Course).where(Course.code == DEMO_COURSE_CODE))
 
-    expected = ref.compute(session, user.id, course, NOW.date())
-    actual = compute_student_metrics(load_student_course_data(session, user.id), today=NOW.date())
+    expected = ref.compute(session, user.id, course, check_date)
+    actual = compute_student_metrics(load_student_course_data(session, user.id), today=check_date)
 
+    assert actual.current_week == ref.current_week(course, check_date)
+    assert actual.total_weeks == course.total_weeks
     assert actual.average_pct == expected.overall_avg_pct
     assert (actual.completion.done, actual.completion.assigned) == expected.completion
     assert actual.trend.status == expected.trend
     assert actual.trend.delta_pct == expected.trend_delta
+
+    # Đối chiếu mọi tuần (1..total_weeks)
+    assert [w.week_no for w in actual.weeks] == list(range(1, course.total_weeks + 1))
     assert {
         w.week_no: w.avg_pct for w in actual.weeks if w.avg_pct is not None
     } == expected.weekly_avg
+    for w in actual.weeks:
+        if w.week_no > actual.current_week:
+            assert w.state == "future"
+            assert w.avg_pct is None
+            assert w.assessments_done == 0
+            assert w.assessments_assigned == 0
+            assert w.by_topic == []
+
+    # Đối chiếu toàn bộ 6 chủ đề
+    assert len(actual.topics) == len(expected.topics)
+    for topic in actual.topics:
+        ref_t = expected.topics[topic.order_no]
+        assert topic.name == ref_t.name
+        assert topic.avg_pct == ref_t.avg_pct
+        assert topic.label == ref_t.label
+        assert topic.assessments_done == ref_t.done
+        assert topic.assessments_assigned == ref_t.assigned
+        assert topic.wrong_total == ref_t.wrong_total
+        assert topic.total_questions == ref_t.total_questions
+        assert topic.wrong_rate_pct == ref_t.wrong_rate_pct
+        assert topic.trend.status == ref_t.trend
+        assert topic.trend.delta_pct == ref_t.trend_delta
+        assert topic.trend.latest_pct == ref_t.latest_pct
+        assert topic.trend.previous_pct == ref_t.previous_pct
+        assert topic.trend.latest_title == ref_t.latest_title

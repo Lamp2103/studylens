@@ -112,20 +112,39 @@ def test_empty_reasons():
 
 @pytest.mark.parametrize("username", ["sv01", "sv02", "sv03", "sv04", "sv05"])
 def test_generate_recommendations_matches_reference_on_seed_data(session, username):
+    """Đối chiếu tuyệt đối NFR03: mọi gợi ý, điểm ưu tiên, lý do và chuỗi giải thích."""
     seed_demo_data(session, now=NOW)
     session.commit()
     user = session.scalar(select(User).where(User.username == username))
     course = session.scalar(select(Course).where(Course.code == DEMO_COURSE_CODE))
 
-    expected = ref.recommend(ref.compute(session, user.id, course, NOW.date()))
+    ref_metrics = ref.compute(session, user.id, course, NOW.date())
+    expected = ref.recommend(ref_metrics)
     metrics = compute_student_metrics(load_student_course_data(session, user.id), today=NOW.date())
     actual = generate_recommendations(metrics.topics)
 
     assert len(actual.items) == len(expected)
+    if expected:
+        assert actual.empty_reason is None
+    else:
+        has_rated = any(t.label in ("strong", "medium", "weak") for t in metrics.topics)
+        assert actual.empty_reason == (
+            "no_topic_needs_review" if has_rated else "insufficient_data"
+        )
+
+    order_by_id = {t.id: t.order_no for t in metrics.topics}
     for got, exp in zip(actual.items, expected, strict=True):
         assert got.rank == exp.rank
+        assert order_by_id[got.topic_id] == exp.topic_no
         assert got.topic_name == exp.topic_name
+        assert got.type == "review_topic"
+        assert got.status == "pending"
+        assert got.resource_url is None
+        assert got.assessment_id is None
         assert got.priority_score == exp.priority_score
         assert [(r.code, r.detail) for r in got.reasons] == exp.reasons
         assert got.reason_text == exp.reason_text
+        assert got.evidence_json["reasons"] == [
+            {"code": code, "detail": detail} for code, detail in exp.reasons
+        ]
         assert got.evidence_json["metrics"] == exp.metrics
