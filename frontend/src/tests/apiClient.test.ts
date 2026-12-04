@@ -101,7 +101,7 @@ describe('Tầng gọi API StudyLens (W3-A1)', () => {
     const [summary, topics, recs, weekly] = await Promise.all([
       getDashboardSummary(),
       getTopics(),
-      getRecommendations(),
+      getRecommendations({ fallbackToMockOnNetworkError: true }),
       getWeeklyProgress(),
     ]);
 
