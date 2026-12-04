@@ -1,0 +1,88 @@
+.shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-6) var(--space-4);
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-6);
+}
+
+.brandTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.brandSub {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.navLink {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text);
+  border: 1px solid transparent;
+}
+
+.navLink:hover {
+  background-color: var(--color-surface-subtle);
+}
+
+.navLinkActive {
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.navLinkActive:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.footerLink {
+  display: block;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.main {
+  padding: var(--space-8);
+}
+
+.pageCard {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}

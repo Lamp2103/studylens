@@ -1,0 +1,52 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.priority {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.topicTitle {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.reason {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.cta {
+  display: inline-block;
+  text-align: center;
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cta:hover {
+  background-color: var(--color-primary-hover);
+}
