@@ -72,7 +72,11 @@ export function TopicScoreBarChart({ topics }: TopicScoreBarChartProps) {
         </p>
       </div>
 
-      <div className={styles.chartBox}>
+      <div
+        className={styles.chartBox}
+        role="img"
+        aria-label={`Biểu đồ cột so sánh điểm trung bình của ${topics.length} chủ đề theo phần trăm`}
+      >
         <ResponsiveContainer width="100%" height="100%" minWidth={280} minHeight={260}>
           <BarChart data={chartData} margin={{ top: 16, right: 24, left: 0, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />

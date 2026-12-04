@@ -47,14 +47,14 @@ export function AssessmentHistoryTable({ assessments }: AssessmentHistoryTablePr
       </div>
 
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={styles.table} aria-labelledby="assessment-history-heading">
           <thead>
             <tr>
-              <th>Bài đánh giá</th>
-              <th>Tuần</th>
-              <th>Trạng thái</th>
-              <th>Lần gần nhất (tính điểm)</th>
-              <th>Lịch sử các lần làm</th>
+              <th scope="col">Bài đánh giá</th>
+              <th scope="col">Tuần</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Lần gần nhất (tính điểm)</th>
+              <th scope="col">Lịch sử các lần làm</th>
             </tr>
           </thead>
           <tbody>

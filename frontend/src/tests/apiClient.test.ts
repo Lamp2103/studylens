@@ -111,22 +111,19 @@ describe('Tầng gọi API StudyLens (W3-A1)', () => {
     expect(weekly.weeks.length).toBe(weekly.total_weeks);
   });
 
-  it('login lưu token và logout xóa token kể cả khi nhận 204', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(mockLoginResponse), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  it('login lưu token và logout xóa token cục bộ (stateless JWT)', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify(mockLoginResponse), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
 
     const res = await login({ username: 'sv02', password: 'Demo@123' });
     expect(res.user.username).toBe('sv02');
     expect(getAccessToken()).toBe(mockLoginResponse.access_token);
 
-    await logout();
+    logout();
     expect(getAccessToken()).toBeNull();
   });
 });
