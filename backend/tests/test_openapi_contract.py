@@ -311,10 +311,28 @@ def test_implemented_routes_match_the_contract(spec):
         assert path in spec["paths"], f"route {path} đã cài đặt nhưng thiếu trong openapi.yaml"
         for method, op in methods.items():
             assert method in spec["paths"][path], f"{method.upper()} {path} thiếu trong spec"
-            assert set(op["responses"]) <= set(spec["paths"][path][method]["responses"])
+            spec_op = spec["paths"][path][method]
+            assert set(op["responses"]) <= set(spec_op["responses"]), (
+                f"{method.upper()} {path}: {set(op['responses'])} vs {set(spec_op['responses'])}"
+            )
+            if "operationId" in op and "operationId" in spec_op:
+                assert op["operationId"] == spec_op["operationId"], f"{method.upper()} {path}"
             checked += 1
-    assert checked >= 1
-    mine = implemented["components"]["schemas"]["HealthResponse"]
-    contract = spec["components"]["schemas"]["HealthResponse"]
-    assert set(mine["properties"]) == set(contract["properties"])
-    assert set(mine["required"]) == set(contract["required"])
+    assert checked >= 8
+
+    impl_schemas = implemented.get("components", {}).get("schemas", {})
+    spec_schemas = spec["components"]["schemas"]
+    shared_object_schemas = [
+        name
+        for name, schema in impl_schemas.items()
+        if name in spec_schemas
+        and isinstance(schema.get("properties"), dict)
+        and isinstance(spec_schemas[name].get("properties"), dict)
+    ]
+    assert "HealthResponse" in shared_object_schemas
+    assert len(shared_object_schemas) >= 15
+    for name in shared_object_schemas:
+        mine = impl_schemas[name]
+        contract = spec_schemas[name]
+        assert set(mine["properties"]) == set(contract["properties"]), name
+        assert set(mine.get("required", [])) == set(contract.get("required", [])), name
