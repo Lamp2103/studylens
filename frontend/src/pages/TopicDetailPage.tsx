@@ -1,17 +1,89 @@
-import { useParams } from 'react-router-dom';
-import styles from '../components/layout/AppLayout.module.css';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router-dom';
+import { getTopicResults, getTopics, queryKeys } from '../api';
+import { AlertBanner, QueryStateBoundary } from '../components/common';
+import { AssessmentHistoryTable } from '../components/dashboard/AssessmentHistoryTable';
+import { TopicSelectorTabs } from '../components/dashboard/TopicSelectorTabs';
+import { TopicSummaryCard } from '../components/dashboard/TopicSummaryCard';
+import styles from './TopicDetailPage.module.css';
 
-/** Trang 3: Chi tiết kết quả theo chủ đề và cập nhật kết quả mới (FR03, FR08). */
+function parseTopicId(raw?: string): number | null {
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : Number.NaN;
+}
+
+/** Trang 3: Chi tiết kết quả theo chủ đề, danh sách bài và lịch sử làm bài (FR03, FR04). */
 export function TopicDetailPage() {
   const { topicId } = useParams();
+  const parsedParam = parseTopicId(topicId);
+  const isInvalidParam = parsedParam !== null && Number.isNaN(parsedParam);
+
+  const topicsQuery = useQuery({
+    queryKey: queryKeys.topics,
+    queryFn: getTopics,
+  });
+
+  const activeTopicId =
+    parsedParam !== null && !Number.isNaN(parsedParam)
+      ? parsedParam
+      : (topicsQuery.data?.items[0]?.id ?? null);
+
+  const resultsQuery = useQuery({
+    queryKey: queryKeys.topicResults(activeTopicId ?? 0),
+    queryFn: () => getTopicResults(activeTopicId!),
+    enabled: activeTopicId !== null && !isInvalidParam,
+  });
 
   return (
-    <section className={styles.pageCard}>
-      <h1>Chi tiết chủ đề{topicId ? ` #${topicId}` : ''}</h1>
-      <p className={styles.muted}>
-        Hiển thị điểm trung bình, tỷ lệ câu sai, lịch sử các lần làm bài theo chủ đề và biểu mẫu cập
-        nhật kết quả mới.
-      </p>
-    </section>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.titleGroup}>
+          <h1 className={styles.title}>Chi tiết chủ đề{topicId ? ` #${topicId}` : ''}</h1>
+          <p className={styles.subtitle}>
+            Xem thống kê chủ đề, danh sách bài đánh giá, trạng thái giao bài và lịch sử từng lần
+            làm.
+          </p>
+        </div>
+
+        <Link to="/" className={styles.backLink}>
+          ← Về Dashboard
+        </Link>
+      </header>
+
+      <QueryStateBoundary
+        query={topicsQuery}
+        loadingVariant="list"
+        loadingCount={1}
+        isEmpty={(res) => res.items.length === 0}
+        emptyProps={{
+          title: 'Chưa có chủ đề nào',
+          description: 'Môn học hiện chưa có danh sách chủ đề để hiển thị.',
+        }}
+      >
+        {(topicList) => (
+          <TopicSelectorTabs
+            topics={topicList.items}
+            activeTopicId={activeTopicId ?? topicList.items[0].id}
+          />
+        )}
+      </QueryStateBoundary>
+
+      {isInvalidParam ? (
+        <AlertBanner
+          variant="error"
+          message={`Mã chủ đề "${topicId}" không hợp lệ. Vui lòng chọn một chủ đề từ danh sách phía trên.`}
+        />
+      ) : activeTopicId !== null ? (
+        <QueryStateBoundary query={resultsQuery} loadingVariant="table" loadingCount={4}>
+          {(detail) => (
+            <>
+              <TopicSummaryCard topic={detail.topic} currentWeek={detail.current_week} />
+              <AssessmentHistoryTable assessments={detail.assessments} />
+            </>
+          )}
+        </QueryStateBoundary>
+      ) : null}
+    </div>
   );
 }
