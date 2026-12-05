@@ -75,4 +75,4 @@ Cắt từ trên xuống, dừng lại khi kịp:
 
 | Ngày | Thay đổi | Lý do | Người đề xuất |
 |---|---|---|---|
-| | | | |
+| 2026-12-05 | Cắt phần **so sánh A/B** giữa giao diện chỉ thống kê và giao diện có gợi ý (Mục 5, ưu tiên cắt #1). | Tập trung nguồn lực hoàn thiện trọn vẹn luồng chính M3 (`FR01`–`FR08`, `FR12`), gợi ý có giải thích (`NFR05`) và đánh giá usability test trên 5–8 sinh viên; thay thế bằng 3 câu hỏi đo trực tiếp tính giải thích được (`E1`–`E3`) trong bảng hỏi SUS (`docs/05-testing/sus-questionnaire.md`). | Thành viên 3 (W4-C5) |

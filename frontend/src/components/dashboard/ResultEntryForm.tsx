@@ -46,7 +46,19 @@ export function ResultEntryForm({ topicId, assessments }: ResultEntryFormProps) 
     setDurationMinutes('');
     setFieldErrors({});
     setLastSaved(null);
-  }, [topicId, assessments]);
+    // Chỉ reset biểu mẫu và thông báo đã lưu khi người dùng chuyển sang chủ đề khác
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topicId]);
+
+  useEffect(() => {
+    const stillValid = assessments.some(
+      (a) => a.status !== 'not_assigned' && String(a.assessment_id) === assessmentId,
+    );
+    if (!stillValid) {
+      const firstAssigned = assessments.find((a) => a.status !== 'not_assigned');
+      setAssessmentId(firstAssigned ? String(firstAssigned.assessment_id) : '');
+    }
+  }, [assessments, assessmentId]);
 
   const mutation = useCreateResult({
     topicId,

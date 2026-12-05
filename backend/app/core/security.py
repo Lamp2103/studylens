@@ -1,13 +1,19 @@
-"""Băm và kiểm tra mật khẩu (bcrypt), tạo và giải mã JWT (FR01, NFR06).
+"""Băm và kiểm tra mật khẩu (bcrypt), tạo, giải mã và thu hồi JWT (FR01, FR12, NFR06).
 
 Dùng thư viện `bcrypt` trực tiếp cho mật khẩu và HMAC-SHA256 chuẩn RFC 7519 cho JWT.
 Không lưu và không ghi log mật khẩu thô (NFR06).
+
+Thu hồi token khi đăng xuất (FR12): dùng danh sách `jti` bị thu hồi trong bộ nhớ
+(tự dọn các mục đã hết hạn). Giới hạn MVP: danh sách nằm trong bộ nhớ tiến trình nên
+sẽ trống lại nếu máy chủ khởi động lại (`docs/03-api/metrics-definition.md` mục 9 #15).
 """
 
 import base64
 import hashlib
 import hmac
 import json
+import threading
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -17,6 +23,10 @@ from app.core.config import settings
 
 # bcrypt chỉ xử lý tối đa 72 byte đầu của mật khẩu. Từ chối thay vì âm thầm cắt bớt.
 MAX_PASSWORD_BYTES = 72
+
+# Danh sách jti bị thu hồi -> mốc hết hạn (Unix timestamp UTC).
+_REVOKED_LOCK = threading.Lock()
+_REVOKED_TOKENS: dict[str, float] = {}
 
 
 class InvalidTokenError(ValueError):
@@ -86,6 +96,7 @@ def create_access_token(
         payload.update(extra_claims)
 
     payload.setdefault("iat", int(now.timestamp()))
+    payload.setdefault("jti", uuid.uuid4().hex)
     payload["exp"] = int((now + delta).timestamp())
 
     header = {"alg": settings.jwt_algorithm, "typ": "JWT"}
@@ -94,6 +105,40 @@ def create_access_token(
     signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
     signature_b64 = _sign_hs256(signing_input, settings.secret_key)
     return f"{header_b64}.{payload_b64}.{signature_b64}"
+
+
+def _prune_revoked_locked(now_ts: float) -> None:
+    expired = [jti for jti, exp in _REVOKED_TOKENS.items() if exp <= now_ts]
+    for jti in expired:
+        _REVOKED_TOKENS.pop(jti, None)
+
+
+def revoke_access_token(token: str) -> None:
+    """Đưa `jti` của token hợp lệ vào danh sách thu hồi trong bộ nhớ cho tới khi hết hạn."""
+    payload = decode_access_token(token)
+    jti = payload.get("jti")
+    exp = payload.get("exp")
+    if isinstance(jti, str) and jti and isinstance(exp, int | float):
+        now_ts = datetime.now(UTC).timestamp()
+        with _REVOKED_LOCK:
+            _prune_revoked_locked(now_ts)
+            _REVOKED_TOKENS[jti] = float(exp)
+
+
+def is_token_revoked(jti: str | None) -> bool:
+    """Kiểm tra `jti` có nằm trong danh sách token đã đăng xuất hay không."""
+    if not isinstance(jti, str) or not jti:
+        return False
+    now_ts = datetime.now(UTC).timestamp()
+    with _REVOKED_LOCK:
+        _prune_revoked_locked(now_ts)
+        return jti in _REVOKED_TOKENS
+
+
+def clear_revoked_tokens() -> None:
+    """Xóa danh sách token bị thu hồi trong bộ nhớ (chỉ dùng trong kiểm thử)."""
+    with _REVOKED_LOCK:
+        _REVOKED_TOKENS.clear()
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
@@ -132,5 +177,8 @@ def decode_access_token(token: str) -> dict[str, Any]:
     sub = payload.get("sub")
     if sub is None or isinstance(sub, bool) or str(sub).strip() == "":
         raise InvalidTokenError("Token thiếu định danh người dùng (sub)")
+
+    if is_token_revoked(payload.get("jti")):
+        raise InvalidTokenError("Token đã bị thu hồi")
 
     return payload

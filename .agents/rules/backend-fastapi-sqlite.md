@@ -32,7 +32,7 @@ description: Quy tắc kỹ thuật cho Backend StudyLens (Python 3.12, FastAPI,
 ## 4. Bảo mật (`app/core/security.py`, `NFR06`)
 - Dùng trực tiếp các hàm `hash_password`, `verify_password`, `create_access_token`, `decode_access_token` trong `app/core/security.py`. Không cài thêm `passlib`, `python-jose` hay `PyJWT`.
 - Khi đăng nhập (`POST /auth/login`): Sai `username`, tài khoản không tồn tại/bị khóa (`is_active = False`), hoặc sai `password` đều phải trả về **cùng một lỗi HTTP `401`** với `code = "invalid_credentials"` để không lộ thông tin tài khoản.
-- JWT là stateless theo `openapi.yaml` (chỉ có `POST /auth/login` và `GET /auth/me`, không có `POST /auth/logout`).
+- Xác thực gồm đủ 3 endpoint theo `openapi.yaml`: `POST /auth/login`, `POST /auth/logout` (`204 No Content`, thu hồi `jti` trong bộ nhớ qua `revoke_access_token`), và `GET /auth/me`.
 - Không bao giờ ghi log mật khẩu thô hoặc trả đường dẫn file SQLite nội bộ ra response (`GET /health`).
 
 ## 5. Ràng buộc Cấu hình & Chất lượng Mã

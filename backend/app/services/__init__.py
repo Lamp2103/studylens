@@ -1,5 +1,6 @@
 """Tầng dịch vụ nghiệp vụ kết nối DB, models và analytics."""
 
+from app.services.auth import authenticate_user
 from app.services.learning import (
     get_dashboard_summary,
     get_strengths_weaknesses,
@@ -15,6 +16,7 @@ from app.services.recommendations import (
 from app.services.results import create_result
 
 __all__ = [
+    "authenticate_user",
     "create_result",
     "get_dashboard_summary",
     "get_recommendations",
