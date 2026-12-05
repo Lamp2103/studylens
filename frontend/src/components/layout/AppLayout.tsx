@@ -26,7 +26,7 @@ export function AppLayout() {
             <span className={styles.brandSub}>DEMO101 · CTDL &amp; Giải thuật</span>
           </div>
 
-          <nav className={styles.navList}>
+          <nav className={styles.navList} aria-label="Menu chức năng">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}

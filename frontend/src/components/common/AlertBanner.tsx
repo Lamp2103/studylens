@@ -8,6 +8,7 @@ export interface AlertBannerProps {
   error?: unknown;
   fields?: FieldError[];
   onRetry?: () => void;
+  isRetrying?: boolean;
 }
 
 const VARIANT_SYMBOL: Record<'error' | 'success' | 'info', string> = {
@@ -32,6 +33,7 @@ export function AlertBanner({
   error,
   fields,
   onRetry,
+  isRetrying = false,
 }: AlertBannerProps) {
   const displayMessage = resolveErrorMessage(error, message);
   const resolvedFields = fields ?? (error instanceof ApiError ? error.fields : undefined);
@@ -49,8 +51,8 @@ export function AlertBanner({
           <span>{displayMessage}</span>
         </div>
         {onRetry && (
-          <button type="button" className={styles.retryBtn} onClick={onRetry}>
-            Thử lại
+          <button type="button" className={styles.retryBtn} onClick={onRetry} disabled={isRetrying}>
+            {isRetrying ? 'Đang thử lại...' : 'Thử lại'}
           </button>
         )}
       </div>

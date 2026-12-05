@@ -5,6 +5,7 @@ import { TopicScoreBarChart } from '../components/charts/TopicScoreBarChart';
 import { DataSourceTag, QueryStateBoundary, TrendBadge } from '../components/common';
 import { KpiCard } from '../components/dashboard/KpiCard';
 import { StrengthsWeaknessesPanel } from '../components/dashboard/StrengthsWeaknessesPanel';
+import { PageHeader } from '../components/layout/PageHeader';
 import { TopRecommendationPreview } from '../components/recommendation/TopRecommendationPreview';
 import { formatPercent, formatStudyMinutes } from '../utils';
 import styles from './DashboardPage.module.css';
@@ -30,23 +31,20 @@ export function DashboardPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Dashboard tổng quan</h1>
-          <p className={styles.subtitle}>
-            {summary
-              ? `${summary.course.code} – ${summary.course.name} · Tuần ${summary.current_week}/${summary.total_weeks}`
-              : 'Tổng hợp điểm trung bình, tiến độ hoàn thành, xu hướng và phân tích theo chủ đề'}
-          </p>
-        </div>
-
-        <div className={styles.actions}>
-          {summary?.is_synthetic && <DataSourceTag />}
+      <PageHeader
+        title="Dashboard tổng quan"
+        subtitle={
+          summary
+            ? `${summary.course.code} – ${summary.course.name} · Tuần ${summary.current_week}/${summary.total_weeks}`
+            : 'Tổng hợp điểm trung bình, tiến độ hoàn thành, xu hướng và phân tích theo chủ đề'
+        }
+        isSynthetic={summary ? summary.is_synthetic : undefined}
+        actions={
           <Link to="/topics" className={styles.primaryLink}>
             + Nhập kết quả mới
           </Link>
-        </div>
-      </header>
+        }
+      />
 
       <QueryStateBoundary query={summaryQuery} loadingVariant="card" loadingCount={4}>
         {(data) => {

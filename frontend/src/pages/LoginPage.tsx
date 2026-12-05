@@ -80,6 +80,8 @@ export function LoginPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               disabled={submitting}
+              aria-required="true"
+              aria-invalid={Boolean(validationMessage && !username.trim())}
             />
           </div>
 
@@ -97,6 +99,8 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
+              aria-required="true"
+              aria-invalid={Boolean(validationMessage && !password)}
             />
           </div>
 

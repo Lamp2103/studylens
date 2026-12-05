@@ -6,6 +6,7 @@ import { AssessmentHistoryTable } from '../components/dashboard/AssessmentHistor
 import { ResultEntryForm } from '../components/dashboard/ResultEntryForm';
 import { TopicSelectorTabs } from '../components/dashboard/TopicSelectorTabs';
 import { TopicSummaryCard } from '../components/dashboard/TopicSummaryCard';
+import { PageHeader } from '../components/layout/PageHeader';
 import styles from './TopicDetailPage.module.css';
 
 function parseTopicId(raw?: string): number | null {
@@ -38,19 +39,15 @@ export function TopicDetailPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Chi tiết chủ đề{topicId ? ` #${topicId}` : ''}</h1>
-          <p className={styles.subtitle}>
-            Xem thống kê chủ đề, danh sách bài đánh giá, trạng thái giao bài và lịch sử từng lần
-            làm.
-          </p>
-        </div>
-
-        <Link to="/" className={styles.backLink}>
-          ← Về Dashboard
-        </Link>
-      </header>
+      <PageHeader
+        title={`Chi tiết chủ đề${topicId ? ` #${topicId}` : ''}`}
+        subtitle="Xem thống kê chủ đề, danh sách bài đánh giá, trạng thái giao bài và lịch sử từng lần làm."
+        actions={
+          <Link to="/" className={styles.backLink}>
+            ← Về Dashboard
+          </Link>
+        }
+      />
 
       <QueryStateBoundary
         query={topicsQuery}
