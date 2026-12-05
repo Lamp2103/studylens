@@ -37,10 +37,14 @@ export function TopicDetailPage() {
     enabled: activeTopicId !== null && !isInvalidParam,
   });
 
+  const activeTopicName =
+    resultsQuery.data?.topic.name ??
+    topicsQuery.data?.items.find((t) => t.id === activeTopicId)?.name;
+
   return (
     <div className={styles.page}>
       <PageHeader
-        title={`Chi tiết chủ đề${topicId ? ` #${topicId}` : ''}`}
+        title={activeTopicName ? `Chi tiết chủ đề: ${activeTopicName}` : 'Chi tiết chủ đề'}
         subtitle="Xem thống kê chủ đề, danh sách bài đánh giá, trạng thái giao bài và lịch sử từng lần làm."
         actions={
           <Link to="/" className={styles.backLink}>

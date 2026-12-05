@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getDashboardSummary, getRecommendations, getTopics, queryKeys } from '../api';
 import { TopicScoreBarChart } from '../components/charts/TopicScoreBarChart';
-import { DataSourceTag, QueryStateBoundary, TrendBadge } from '../components/common';
+import { QueryStateBoundary, TrendBadge } from '../components/common';
 import { KpiCard } from '../components/dashboard/KpiCard';
 import { StrengthsWeaknessesPanel } from '../components/dashboard/StrengthsWeaknessesPanel';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -74,7 +74,6 @@ export function DashboardPage() {
                 title="Thời gian học"
                 value={formatStudyMinutes(data.study_time.total_minutes)}
                 subtext={`Tuần này: ${formatStudyMinutes(data.study_time.current_week_minutes)}`}
-                badge={data.is_synthetic ? <DataSourceTag /> : undefined}
               />
             </section>
           );

@@ -80,7 +80,10 @@ describe('TopicDetailPage (W3-A4)', () => {
     renderTopicDetail('/topics/4');
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: /Chủ đề 4: Cây nhị phân/ }),
+      await screen.findByRole('heading', { level: 1, name: 'Chi tiết chủ đề: Cây nhị phân' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: /Chủ đề 4: Cây nhị phân/ }),
     ).toBeInTheDocument();
     expect(screen.getByText('45%')).toBeInTheDocument();
     expect(screen.getByText('55%')).toBeInTheDocument();

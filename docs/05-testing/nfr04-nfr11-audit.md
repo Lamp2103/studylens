@@ -55,3 +55,15 @@
 - **Keyboard & Motion:** Hỗ trợ skip link, `:focus-visible` toàn cục, `prefers-reduced-motion: reduce`, vùng bấm nút ≥ 36px, cỡ chữ thân ≥ 14px.
 - **Charts & Tables:** Biểu đồ Recharts có `role="img"`, `aria-label`, `<Legend />`, đường tham chiếu và bảng/danh sách đối chiếu; bảng dùng `<th scope="col">` và `aria-labelledby`.
 
+---
+
+## 5. Tổng hợp các bản sửa lỗi giao diện trước đóng băng (`W5-A5`)
+
+| Mã lỗi | Màn hình / Thành phần | Mô tả lỗi giao diện / trải nghiệm phát hiện | File đã sửa | Trạng thái |
+|---|---|---|---|---|
+| **A5-01** | Dashboard (`DashboardPage`) | Nhãn `"Dữ liệu thử nghiệm"` bị lặp 2 lần trên Dashboard (vừa ở `PageHeader` vừa ở thẻ KPI *Thời gian học*). | `frontend/src/pages/DashboardPage.tsx` | Đã sửa |
+| **A5-02** | Chi tiết chủ đề (`TopicDetailPage`) | Tiêu đề `<h1>` hiển thị mã kỹ thuật thô `Chi tiết chủ đề #4` thay vì tên chủ đề thực tế (*Chi tiết chủ đề: Cây nhị phân*). | `frontend/src/pages/TopicDetailPage.tsx`, `routing.test.tsx`, `topicDetailPage.test.tsx` | Đã sửa |
+| **A5-03** | Biểu mẫu nhập kết quả (`ResultEntryForm`) | Tiêu đề lộ mã yêu cầu kỹ thuật `(FR08)` và danh sách bài trong dropdown chưa đánh dấu rõ bài ở trạng thái `Chưa làm` (gây khó chọn ở nhiệm vụ T5). | `frontend/src/components/dashboard/ResultEntryForm.tsx` | Đã sửa |
+| **A5-04** | Bảng lịch sử bài làm (`AssessmentHistoryTable`) | Câu giải thích quy tắc tính điểm lộ tên trường CSDL `attempt_no` thay vì ngôn ngữ tự nhiên cho sinh viên (*lần làm sau cùng*). | `frontend/src/components/dashboard/AssessmentHistoryTable.tsx` | Đã sửa |
+
+

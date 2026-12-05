@@ -41,8 +41,8 @@ export function AssessmentHistoryTable({ assessments }: AssessmentHistoryTablePr
           Danh sách bài đánh giá &amp; Lịch sử làm bài
         </h2>
         <p className={styles.subtitle}>
-          Quy tắc tính điểm: Khi làm lại bài nhiều lần, chỉ lần làm gần nhất (attempt_no lớn nhất)
-          được tính vào điểm trung bình và xu hướng.
+          Quy tắc tính điểm: Khi làm lại bài nhiều lần, chỉ lần làm gần nhất (lần làm sau cùng) được
+          tính vào điểm trung bình và xu hướng.
         </p>
       </div>
 
