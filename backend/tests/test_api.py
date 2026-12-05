@@ -16,12 +16,15 @@ from sqlalchemy import select
 
 from app.analytics.constants import VN_TZ
 from app.core.database import get_db
-from app.core.security import create_access_token, hash_password
+from app.core.security import clear_revoked_tokens, create_access_token, hash_password
 from app.core.time import to_iso
 from app.main import app
-from app.models import Assessment, User
-from app.seed.seed_data import seed_demo_data
+from app.models import Assessment, Course, User
+from app.seed.seed_data import DEFAULT_PASSWORD, DEMO_COURSE_CODE, seed_demo_data
+from app.services import learning as learning_service
+from app.services import recommendations as recommendations_service
 from app.services import results as results_service
+from tests import reference_metrics as ref
 
 API_DIR = Path(__file__).resolve().parents[2] / "docs" / "03-api"
 NOW = datetime(2026, 11, 12, 18, 0, tzinfo=VN_TZ)  # Tuần 5 (bài tuần 6 chưa giao)
@@ -325,3 +328,125 @@ def test_implemented_routes_and_schemas_match_openapi_contract():
         assert set(impl_schemas[name].get("required", [])) == set(
             spec_schemas[name].get("required", [])
         ), name
+
+
+# ------------------------------------------------------------------ 5. Tích hợp đầu-cuối (W4-B4)
+@pytest.mark.parametrize("username", ["sv01", "sv02", "sv03", "sv04", "sv05"])
+def test_end_to_end_flow_for_all_demo_students(api_session, monkeypatch, username):
+    """Luồng đầu-cuối: đăng nhập -> GET mọi màn hình -> POST /results -> chỉ số & gợi ý đổi đúng."""
+    clear_revoked_tokens()
+    monkeypatch.setattr(learning_service, "_resolve_now", lambda _now=None: NOW)
+    monkeypatch.setattr(recommendations_service, "_resolve_now", lambda _now=None: NOW)
+    monkeypatch.setattr(results_service, "_resolve_now", lambda _now=None: NOW)
+
+    course = api_session.scalar(select(Course).where(Course.code == DEMO_COURSE_CODE))
+    user = _user(api_session, username)
+
+    # Chọn bài đã giao đầu tiên (tuần 1, thuộc chủ đề 1) để nộp lần làm mới
+    target_assessment = api_session.scalars(
+        select(Assessment)
+        .where(Assessment.week_no <= 5)
+        .order_by(Assessment.week_no, Assessment.id)
+    ).first()
+    assert target_assessment is not None
+
+    async def _run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            # 1. Đăng nhập
+            login = await client.post(
+                "/auth/login",
+                json={"username": username, "password": DEFAULT_PASSWORD},
+            )
+            assert login.status_code == 200
+            token = login.json()["access_token"]
+            headers = {"Authorization": f"Bearer {token}"}
+
+            # 2. GET /auth/me & các màn hình chính
+            me = await client.get("/auth/me", headers=headers)
+            assert me.status_code == 200 and me.json()["username"] == username
+
+            dash_before = (await client.get("/dashboard/summary", headers=headers)).json()
+            topics_before = (await client.get("/topics", headers=headers)).json()
+            topic_detail_before = (
+                await client.get(f"/topics/{target_assessment.topic_id}/results", headers=headers)
+            ).json()
+            sw_before = (await client.get("/analysis/strengths-weaknesses", headers=headers)).json()
+            prog_before = (await client.get("/progress/weekly", headers=headers)).json()
+            recs_before = (await client.get("/recommendations", headers=headers)).json()
+
+            assert len(topics_before["items"]) == 6
+            assert sum(len(g) for g in sw_before["groups"].values()) == 6
+            assert len(prog_before["weeks"]) == 6
+            assert prog_before["weeks"][-1]["state"] == "future"
+            assert prog_before["weeks"][-1]["avg_pct"] is None
+            assert (recs_before["empty_reason"] is None) == bool(recs_before["items"])
+
+            before_assessment = next(
+                a
+                for a in topic_detail_before["assessments"]
+                if a["assessment_id"] == target_assessment.id
+            )
+            prev_attempts = len(before_assessment["attempts"])
+            new_score = (
+                0.0
+                if (before_assessment["latest"] or {}).get("score", 1.0) > 0
+                else float(target_assessment.max_score)
+            )
+            new_wrong = target_assessment.total_questions if new_score == 0.0 else 0
+
+            # 3. POST /results -> lưu kết quả mới và tính lại gợi ý trong cùng giao dịch
+            post = await client.post(
+                "/results",
+                json={
+                    "assessment_id": target_assessment.id,
+                    "score": new_score,
+                    "wrong_count": new_wrong,
+                    "completed_at": to_iso(NOW),
+                },
+                headers=headers,
+            )
+            assert post.status_code == 201
+            created = post.json()
+            assert created["recommendations_regenerated"] is True
+            assert created["result"]["attempt_no"] == prev_attempts + 1
+
+            # 4. Đối chiếu chỉ số và gợi ý sau cập nhật với reference_metrics (NFR03)
+            dash_after = (await client.get("/dashboard/summary", headers=headers)).json()
+            detail_after = (
+                await client.get(f"/topics/{target_assessment.topic_id}/results", headers=headers)
+            ).json()
+            recs_after = (await client.get("/recommendations", headers=headers)).json()
+
+            expected_metrics = ref.compute(api_session, user.id, course, NOW.date())
+            expected_recs = ref.recommend(expected_metrics)
+
+            assert dash_after["average_pct"] == expected_metrics.overall_avg_pct
+            assert (
+                dash_after["completion"]["done"],
+                dash_after["completion"]["assigned"],
+            ) == expected_metrics.completion
+            assert dash_after["average_pct"] != dash_before["average_pct"]
+
+            after_assessment = next(
+                a for a in detail_after["assessments"] if a["assessment_id"] == target_assessment.id
+            )
+            assert len(after_assessment["attempts"]) == prev_attempts + 1
+            assert after_assessment["latest"]["score"] == new_score
+
+            assert len(recs_after["items"]) == len(expected_recs)
+            for got, exp in zip(recs_after["items"], expected_recs, strict=True):
+                assert got["rank"] == exp.rank
+                assert got["topic"]["name"] == exp.topic_name
+                assert got["priority_score"] == exp.priority_score
+                assert got["reason_text"] == exp.reason_text
+
+            # 5. Đăng xuất và xác minh token bị thu hồi
+            logout = await client.post("/auth/logout", headers=headers)
+            assert logout.status_code == 204
+            assert (await client.get("/auth/me", headers=headers)).status_code == 401
+
+    try:
+        anyio.run(_run)
+    finally:
+        clear_revoked_tokens()

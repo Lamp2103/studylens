@@ -9,26 +9,16 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routes import api_router
 from app.core.config import settings
-from app.models.enums import ErrorCode
+from app.core.errors import register_exception_handlers
 
 logger = logging.getLogger("studylens")
-
-_STATUS_TO_ERROR_CODE: dict[int, str] = {
-    401: ErrorCode.UNAUTHORIZED.value,
-    404: ErrorCode.NOT_FOUND.value,
-    409: ErrorCode.ASSESSMENT_NOT_ASSIGNED.value,
-    422: ErrorCode.VALIDATION_ERROR.value,
-}
 
 
 @asynccontextmanager
@@ -38,40 +28,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     )
     yield
     logger.info("Dừng %s", settings.app_name)
-
-
-def _register_exception_handlers(app: FastAPI) -> None:
-    @app.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(
-        _request: Request, exc: StarletteHTTPException
-    ) -> JSONResponse:
-        detail = exc.detail
-        if isinstance(detail, dict) and "error" in detail:
-            content = detail
-        elif isinstance(detail, dict) and "code" in detail and "message" in detail:
-            content = {"error": detail}
-        else:
-            code = _STATUS_TO_ERROR_CODE.get(exc.status_code, ErrorCode.INTERNAL_ERROR.value)
-            content = {"error": {"code": code, "message": str(detail)}}
-        return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
-
-    @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(
-        _request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
-        fields = []
-        for err in exc.errors():
-            loc = [str(part) for part in err.get("loc", ()) if part != "body"]
-            field_name = ".".join(loc) if loc else "body"
-            fields.append({"field": field_name, "message": err.get("msg", "Giá trị không hợp lệ.")})
-        content = {
-            "error": {
-                "code": ErrorCode.VALIDATION_ERROR.value,
-                "message": "Dữ liệu không hợp lệ.",
-                "fields": fields,
-            }
-        }
-        return JSONResponse(status_code=422, content=content)
 
 
 def create_app() -> FastAPI:
@@ -90,7 +46,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    _register_exception_handlers(app)
+    register_exception_handlers(app)
     app.include_router(api_router)
 
     def custom_openapi() -> dict:

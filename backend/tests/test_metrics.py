@@ -274,3 +274,168 @@ def test_compute_student_metrics_matches_reference_on_seed_data(session, usernam
         assert topic.trend.latest_pct == ref_t.latest_pct
         assert topic.trend.previous_pct == ref_t.previous_pct
         assert topic.trend.latest_title == ref_t.latest_title
+
+
+# ------------------------------------------------------------------ Ca biên nâng cao (W4-C2)
+def test_multiple_retries_skipped_weeks_same_week_topic_and_threshold_transition():
+    course = CourseInput(id=1, code="DEMO101", name="DSA", start_date="2026-10-12", total_weeks=5)
+    topics = [
+        TopicInput(id=1, name="Chủ đề A", order_no=1),
+        TopicInput(id=2, name="Chủ đề B", order_no=2),
+    ]
+    assessments = [
+        # Hai bài cùng chủ đề 1 trong CÙNG tuần 1 (id=10 trước, id=11 sau)
+        AssessmentInput(
+            id=10,
+            topic_id=1,
+            title="A-BT1",
+            type="exercise",
+            week_no=1,
+            total_questions=10,
+            max_score=10.0,
+        ),
+        AssessmentInput(
+            id=11,
+            topic_id=1,
+            title="A-BT2",
+            type="exercise",
+            week_no=1,
+            total_questions=10,
+            max_score=10.0,
+        ),
+        # Bài tuần 4 (bỏ trống tuần 2 và tuần 3)
+        AssessmentInput(
+            id=12,
+            topic_id=2,
+            title="B-BT1",
+            type="exercise",
+            week_no=4,
+            total_questions=10,
+            max_score=10.0,
+        ),
+        AssessmentInput(
+            id=13,
+            topic_id=2,
+            title="B-BT2",
+            type="exercise",
+            week_no=4,
+            total_questions=10,
+            max_score=10.0,
+        ),
+    ]
+
+    # 3 lần làm lại trên bài 10 (9 -> 6 -> 4): chỉ lần 3 (4/10 = 40%) được tính
+    results_before = [
+        ResultInput(
+            id=1,
+            assessment_id=10,
+            attempt_no=1,
+            score=9.0,
+            wrong_count=1,
+            started_at=None,
+            completed_at="2026-10-13T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+        ResultInput(
+            id=2,
+            assessment_id=10,
+            attempt_no=2,
+            score=6.0,
+            wrong_count=4,
+            started_at=None,
+            completed_at="2026-10-14T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+        ResultInput(
+            id=3,
+            assessment_id=10,
+            attempt_no=3,
+            score=4.0,
+            wrong_count=6,
+            started_at=None,
+            completed_at="2026-10-15T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+        # Bài 11 (cùng tuần 1, id lớn hơn) được 5/10 = 50% -> TB chủ đề 1 = 45.0% (weak)
+        ResultInput(
+            id=4,
+            assessment_id=11,
+            attempt_no=1,
+            score=5.0,
+            wrong_count=5,
+            started_at=None,
+            completed_at="2026-10-16T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+        # Bài tuần 4 (bỏ trống tuần 2 và 3): 7/10 và 8/10 -> TB chủ đề 2 = 75.0% (đúng ngưỡng strong)
+        ResultInput(
+            id=5,
+            assessment_id=12,
+            attempt_no=1,
+            score=7.0,
+            wrong_count=3,
+            started_at=None,
+            completed_at="2026-11-03T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+        ResultInput(
+            id=6,
+            assessment_id=13,
+            attempt_no=1,
+            score=8.0,
+            wrong_count=2,
+            started_at=None,
+            completed_at="2026-11-04T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+    ]
+
+    data_before = StudentCourseData(
+        course=course, topics=topics, assessments=assessments, results=results_before
+    )
+    m_before = compute_student_metrics(data_before, today=date(2026, 11, 5))
+
+    # 1. Hai bài cùng chủ đề cùng tuần: sắp theo (week_no, assessment.id) -> A-BT2 là bài cuối
+    t1 = m_before.topics[0]
+    assert t1.avg_pct == 45.0 and t1.label == "weak"
+    assert t1.trend.latest_title == "A-BT2"
+    assert t1.trend.latest_pct == 50.0 and t1.trend.previous_pct == 40.0
+    assert t1.trend.delta_pct == 10.0 and t1.trend.status == "up"
+
+    # Lịch sử vẫn giữ đủ 3 lần làm của bài 10
+    detail = compute_topic_results(data_before, topic_id=1, today=date(2026, 11, 5))
+    assert detail is not None
+    assert [a.attempt_no for a in detail.assessments[0].attempts] == [1, 2, 3]
+    assert detail.assessments[0].latest is not None and detail.assessments[0].latest.attempt_no == 3
+
+    # 2. Bỏ trống tuần 2 và tuần 3 -> xu hướng tuần so tuần 4 với tuần 1
+    assert m_before.weeks[1].avg_pct is None and m_before.weeks[2].avg_pct is None
+    assert m_before.trend.latest_week == 4 and m_before.trend.previous_week == 1
+    assert m_before.trend.delta_pct == 30.0 and m_before.trend.status == "up"
+
+    # 3. Chủ đề 2 đạt đúng ngưỡng 75.0% -> strong
+    t2 = m_before.topics[1]
+    assert t2.avg_pct == 75.0 and t2.label == "strong"
+
+    # 4. Nhập kết quả mới (lần 2 bài 11: 6/10 = 60%) -> TB chủ đề 1 lên đúng 50.0% (weak -> medium)
+    results_after = [
+        *results_before,
+        ResultInput(
+            id=7,
+            assessment_id=11,
+            attempt_no=2,
+            score=6.0,
+            wrong_count=4,
+            started_at=None,
+            completed_at="2026-11-05T08:00:00.000Z",
+            duration_seconds=600,
+        ),
+    ]
+    m_after = compute_student_metrics(
+        StudentCourseData(
+            course=course, topics=topics, assessments=assessments, results=results_after
+        ),
+        today=date(2026, 11, 5),
+    )
+    assert m_after.topics[0].avg_pct == 50.0
+    assert m_after.topics[0].label == "medium"
