@@ -1,8 +1,8 @@
 # Kế hoạch Kiểm thử Khả năng Sử dụng (Usability Test Plan) – StudyLens
 
-> Công việc W3-C5 · Phiên bản 1.0 · Phục vụ đánh giá tuần 5–6 (Mốc M5)
+> Công việc W3-C5 & W4-C4 · **Phiên bản 2.0 (Bản cuối – đã chốt trước Mốc M4)**
 > Liên kết yêu cầu: `FR01`–`FR08`, `FR12`, `NFR04`, `NFR05`, `NFR07`, `NFR09`, `NFR11`
-> Tài liệu đi kèm: [`sus-questionnaire.md`](./sus-questionnaire.md)
+> Tài liệu đi kèm: [`sus-questionnaire.md`](./sus-questionnaire.md) · [`technical-test-report.md`](./technical-test-report.md)
 
 ---
 
@@ -131,3 +131,48 @@ Câu hỏi phỏng vấn nhanh sau khi hoàn thành:
 >
 > - [ ] Tôi đã đọc thông báo trên và đồng ý tham gia buổi đánh giá khả năng sử dụng StudyLens.
 > - Mã ẩn danh: `P0__` · Ngày xác nhận: `____/____/2026`
+
+---
+
+## 8. Kịch bản điều phối chi tiết (Moderator Script)
+
+### 8.1 Checklist chuẩn bị trước mỗi phiên (5 phút)
+1. Đặt lại dữ liệu mô phỏng về trạng thái chuẩn:
+   ```bash
+   cd backend
+   python -m app.seed.seed_data --reset
+   ```
+2. Khởi chạy hệ thống bằng `./scripts/run-dev.sh` (Backend `:8000`, Frontend `:5173`) và kiểm tra `http://127.0.0.1:8000/health` trả `200 ok`.
+3. Mở trình duyệt Chrome hoặc Edge ở **cửa sổ ẩn danh (Incognito/InPrivate)** để đảm bảo không còn `localStorage` hay lịch sử cũ, mở sẵn `http://127.0.0.1:5173/login`.
+4. Chuẩn bị sẵn bản in/form của Thông báo `NFR07` (Mục 7), Phiếu quan sát (Mục 6.2) và Bảng câu hỏi SUS ([`sus-questionnaire.md`](./sus-questionnaire.md)).
+
+### 8.2 Lời dẫn mở đầu & quy tắc think-aloud
+- *"Cảm ơn bạn đã tham gia buổi đánh giá StudyLens. Hôm nay chúng mình kiểm thử **giao diện của hệ thống**, không phải kiểm tra năng lực của bạn — không có câu trả lời đúng hay sai. Trong lúc thao tác, nhờ bạn nói thành tiếng những gì bạn đang nhìn thấy hoặc đang băn khoăn để nhóm ghi nhận."*
+- Nếu người tham gia hỏi *"Bấm nút này có đúng không?"*, người điều phối trả lời trung lập: *"Bạn cứ làm theo cách bạn nghĩ là tự nhiên nhất."*
+- Chỉ gợi ý tối thiểu nếu người tham gia bị kẹt quá **90 giây** ở một bước (và ghi nhận vào cột **"Cần gợi ý"** trong Phiếu quan sát).
+
+---
+
+## 9. Kế hoạch chạy thử (Pilot) & Bảng lịch hẹn người tham gia
+
+### 9.1 Chạy thử (Pilot) với 1–2 người trước phiên chính thức
+Mục tiêu của pilot là kiểm tra câu chữ 5 nhiệm vụ `T1`–`T5` có gây hiểu nhầm không và tổng thời gian có gọn trong 20–25 phút không. Dữ liệu pilot không gộp vào điểm SUS chính thức nếu kịch bản bị chỉnh sửa sau pilot.
+
+| Lượt Pilot | Mã | Ngày / Giờ dự kiến | Hình thức | Trạng thái | Ghi chú chỉnh sửa kịch bản |
+|---|---|---|---|---|---|
+| Pilot 1 | `PL01` | ____/____/2026 · __:__ | Trực tiếp / Online | ☐ Chưa chạy / ☐ Đã xong | |
+| Pilot 2 | `PL02` | ____/____/2026 · __:__ | Trực tiếp / Online | ☐ Chưa chạy / ☐ Đã xong | |
+
+### 9.2 Bảng lịch hẹn người tham gia chính thức (5–8 sinh viên tự nguyện)
+*(Điền lịch hẹn thực tế khi chốt với từng sinh viên tự nguyện; tối thiểu 5 người hoàn thành đầy đủ `T1`–`T5` + bảng SUS để đạt Mốc M5.)*
+
+| Mã ẩn danh | Đối tượng (Năm / Chuyên ngành) | Ngày / Giờ hẹn | Trình duyệt (`NFR09`) | Xác nhận `NFR07` | Trạng thái phiên |
+|---|---|---|---|---|---|
+| `P01` | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |
+| `P02` | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |
+| `P03` | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |
+| `P04` | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |
+| `P05` | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |
+| `P06` *(dự phòng)* | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |
+| `P07` *(dự phòng)* | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |
+| `P08` *(dự phòng)* | | ____/____/2026 · __:__ | Chrome / Edge | ☐ | ☐ Hẹn / ☐ Đã xong |

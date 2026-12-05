@@ -6,10 +6,11 @@ import pytest
 from sqlalchemy import select
 
 from app.analytics.constants import MAX_RECOMMENDATIONS, VN_TZ
-from app.analytics.metrics import compute_student_metrics
+from app.analytics.metrics import compute_student_metrics, fmt_vn, r1
 from app.analytics.recommender import generate_recommendations
 from app.analytics.types import TopicStatResult, TopicTrendResult
 from app.models import Course, User
+from app.schemas import Reason, RecommendationMetrics
 from app.seed.seed_data import DEMO_COURSE_CODE, seed_demo_data
 from app.services.learning import load_student_course_data
 from tests import reference_metrics as ref
@@ -148,3 +149,73 @@ def test_generate_recommendations_matches_reference_on_seed_data(session, userna
             {"code": code, "detail": detail} for code, detail in exp.reasons
         ]
         assert got.evidence_json["metrics"] == exp.metrics
+
+
+# ------------------------------------------------------------------ Ca biên & NFR05 (W4-C2, W4-C3)
+def test_threshold_transition_removes_or_triggers_recommendation():
+    # Vừa lên đúng ngưỡng 50.0% (medium), wrong_rate < 40%, trend stable -> không còn gợi ý
+    improved = _topic(
+        id=1,
+        order_no=1,
+        avg_pct=50.0,
+        label="medium",
+        wrong_total=7,
+        total_questions=20,
+        wrong_rate_pct=35.0,
+    )
+    res_ok = generate_recommendations([improved])
+    assert res_ok.items == [] and res_ok.empty_reason == "no_topic_needs_review"
+
+    # Chạm đúng ngưỡng wrong_rate_pct = 40.0% -> kích hoạt đúng lý do many_wrong_answers
+    at_wrong_threshold = _topic(
+        id=1,
+        order_no=1,
+        avg_pct=60.0,
+        label="medium",
+        wrong_total=8,
+        total_questions=20,
+        wrong_rate_pct=40.0,
+    )
+    res_warn = generate_recommendations([at_wrong_threshold])
+    assert len(res_warn.items) == 1
+    assert [r.code for r in res_warn.items[0].reasons] == ["many_wrong_answers"]
+
+
+@pytest.mark.parametrize("username", ["sv01", "sv02", "sv03", "sv04", "sv05"])
+def test_nfr05_explainability_invariants_across_all_demo_students(session, username):
+    """Kiểm tra NFR05: mọi gợi ý có >= 1 lý do, reason_text khớp reasons, số khớp metrics."""
+    seed_demo_data(session, now=NOW)
+    session.commit()
+    user = session.scalar(select(User).where(User.username == username))
+
+    metrics = compute_student_metrics(load_student_course_data(session, user.id), today=NOW.date())
+    rec_set = generate_recommendations(metrics.topics)
+
+    for item in rec_set.items:
+        # 1. Ít nhất 1 lý do và evidence_json hợp lệ theo schema API
+        assert len(item.reasons) >= 1
+        assert len(item.evidence_json["reasons"]) == len(item.reasons)
+        for raw_r in item.evidence_json["reasons"]:
+            Reason.model_validate(raw_r)
+        RecommendationMetrics.model_validate(item.evidence_json["metrics"])
+
+        # 2. reason_text khớp tuyệt đối với danh sách reasons
+        assert item.reason_text == " ".join(r.detail for r in item.reasons)
+
+        # 3. Mọi con số trong câu giải thích đều đối chiếu được với metrics (NFR05)
+        m = item.metrics
+        for reason in item.reasons:
+            if reason.code == "low_average":
+                assert m.avg_pct is not None and m.avg_pct < 50.0
+                assert f"{fmt_vn(r1(m.avg_pct))}%" in reason.detail
+            elif reason.code == "many_wrong_answers":
+                assert m.wrong_rate_pct is not None and m.wrong_rate_pct >= 40.0
+                assert f"{m.wrong_total}/{m.total_questions} câu" in reason.detail
+                assert f"({fmt_vn(r1(m.wrong_rate_pct))}%)" in reason.detail
+            elif reason.code == "declining_trend":
+                assert m.trend.status == "down"
+                assert m.trend.delta_pct is not None
+                assert m.trend.latest_pct is not None and m.trend.previous_pct is not None
+                assert f"{fmt_vn(r1(m.trend.latest_pct))}%" in reason.detail
+                assert f"{fmt_vn(-r1(m.trend.delta_pct))} điểm %" in reason.detail
+                assert f"({fmt_vn(r1(m.trend.previous_pct))}%)" in reason.detail
