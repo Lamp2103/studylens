@@ -27,11 +27,15 @@ export function getTopicResults(topicId: number): Promise<TopicResults> {
   });
 }
 
-export function createResult(payload: ResultCreate): Promise<ResultCreated> {
+export function createResult(
+  payload: ResultCreate,
+  options: { fallbackToMockOnNetworkError?: boolean } = {},
+): Promise<ResultCreated> {
   return apiRequest<ResultCreated>('/results', {
     method: 'POST',
     body: payload,
     auth: true,
     mock: () => buildMockResultCreated(payload),
+    fallbackToMockOnNetworkError: options.fallbackToMockOnNetworkError ?? false,
   });
 }

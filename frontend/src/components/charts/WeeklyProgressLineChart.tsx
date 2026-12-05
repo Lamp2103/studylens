@@ -1,5 +1,6 @@
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ReferenceLine,
@@ -50,12 +51,17 @@ export function WeeklyProgressLineChart({ weeks }: WeeklyProgressLineChartProps)
         </p>
       </div>
 
-      <div className={styles.chartBox}>
+      <div
+        className={styles.chartBox}
+        role="img"
+        aria-label={`Biểu đồ đường điểm trung bình qua ${weeks.length} tuần`}
+      >
         <ResponsiveContainer width="100%" height="100%" minWidth={280} minHeight={260}>
           <LineChart data={data} margin={{ top: 16, right: 28, left: 0, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis dataKey="weekLabel" tick={{ fontSize: 12, fill: '#334155' }} />
             <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12, fill: '#334155' }} width={48} />
+            <Legend verticalAlign="top" height={28} />
             <Tooltip
               formatter={(_val, _name, item) => {
                 const d = item.payload as WeeklyChartDatum;

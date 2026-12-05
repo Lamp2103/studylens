@@ -7,7 +7,6 @@ import {
   getRecommendations,
   getTopicResults,
   getTopics,
-  getWeeklyProgress,
   login,
   logout,
   setAccessToken,
@@ -95,38 +94,36 @@ describe('Tầng gọi API StudyLens (W3-A1)', () => {
     expect(apiErr.fields).toEqual(mockErrors.validation.error.fields);
   });
 
-  it('chuyển sang dữ liệu mock khi backend chưa sẵn sàng (lỗi mạng)', async () => {
+  it('chuyển sang dữ liệu mock khi truyền fallbackToMockOnNetworkError=true và lỗi mạng', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
 
-    const [summary, topics, recs, weekly] = await Promise.all([
-      getDashboardSummary(),
-      getTopics(),
-      getRecommendations(),
-      getWeeklyProgress(),
-    ]);
-
-    expect(summary.is_synthetic).toBe(true);
-    expect(topics.items.length).toBeGreaterThan(0);
+    const recs = await getRecommendations({ fallbackToMockOnNetworkError: true });
     expect(recs.items.length).toBeGreaterThan(0);
-    expect(weekly.weeks.length).toBe(weekly.total_weeks);
   });
 
-  it('login lưu token và logout xóa token kể cả khi nhận 204', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(mockLoginResponse), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  it('báo lỗi ApiError rõ ràng khi mất kết nối ở chế độ API thật mặc định (NFR08)', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(getDashboardSummary()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 0,
+      code: 'internal_error',
+    });
+  });
+
+  it('login lưu token và logout xóa token cục bộ (stateless JWT)', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify(mockLoginResponse), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
 
     const res = await login({ username: 'sv02', password: 'Demo@123' });
     expect(res.user.username).toBe('sv02');
     expect(getAccessToken()).toBe(mockLoginResponse.access_token);
 
-    await logout();
+    logout();
     expect(getAccessToken()).toBeNull();
   });
 });
