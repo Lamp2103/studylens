@@ -104,7 +104,7 @@ export interface ApiRequestOptions<T> {
   auth?: boolean;
   /** Hàm trả về dữ liệu mock khi VITE_USE_MOCKS=true hoặc khi backend chưa sẵn sàng. */
   mock?: () => T | Promise<T>;
-  /** Cho phép tự động chuyển sang mock nếu gặp lỗi mạng (backend chưa chạy). Mặc định true khi có `mock`. */
+  /** Cho phép tự động chuyển sang mock nếu gặp lỗi mạng (backend chưa chạy). Mặc định false (NFR08). */
   fallbackToMockOnNetworkError?: boolean;
   signal?: AbortSignal;
 }
@@ -118,7 +118,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions<T> 
     body,
     auth = true,
     mock,
-    fallbackToMockOnNetworkError = true,
+    fallbackToMockOnNetworkError = false,
     signal,
   } = options;
 
