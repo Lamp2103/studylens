@@ -73,6 +73,15 @@
   color: var(--color-primary);
 }
 
+.summaryQuote {
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-subtle);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
 .reasonsSection {
   display: flex;
   flex-direction: column;

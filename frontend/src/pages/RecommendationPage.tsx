@@ -23,7 +23,8 @@ export function RecommendationPage() {
           <h1 className={styles.title}>Gợi ý ôn tập cá nhân hóa</h1>
           <p className={styles.subtitle}>
             Danh sách chủ đề ưu tiên ôn tập kèm lý do cụ thể và số liệu bằng chứng có thể kiểm
-            chứng.
+            chứng. Sau khi ôn và nhập kết quả mới ở trang Chi tiết chủ đề, danh sách này sẽ tự động
+            được tính lại.
             {recsQuery.data ? ` · Cập nhật: ${formatDateTimeVi(recsQuery.data.as_of)}` : ''}
           </p>
         </div>
