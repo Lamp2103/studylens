@@ -5,7 +5,14 @@ import { WeeklyProgressLineChart } from '../components/charts/WeeklyProgressLine
 import { QueryStateBoundary, TrendBadge } from '../components/common';
 import { KpiCard } from '../components/dashboard/KpiCard';
 import { formatPercent, WEEK_STATE_TEXT } from '../utils';
+import type { WeekState } from '../types';
 import styles from './WeeklyProgressPage.module.css';
+
+const WEEK_STATE_SYMBOL: Record<WeekState, string> = {
+  past: '✓',
+  current: '●',
+  future: '◌',
+};
 
 /** Trang 4: Theo dõi tiến bộ theo tuần (FR07, NFR04, NFR11). */
 export function WeeklyProgressPage() {
@@ -89,14 +96,14 @@ export function WeeklyProgressPage() {
                 </h2>
 
                 <div className={styles.tableWrap}>
-                  <table className={styles.table}>
+                  <table className={styles.table} aria-labelledby="weekly-table-heading">
                     <thead>
                       <tr>
-                        <th>Tuần</th>
-                        <th>Trạng thái</th>
-                        <th>Bài đã làm</th>
-                        <th>Điểm trung bình</th>
-                        <th>Chi tiết theo chủ đề</th>
+                        <th scope="col">Tuần</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Bài đã làm</th>
+                        <th scope="col">Điểm trung bình</th>
+                        <th scope="col">Chi tiết theo chủ đề</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -110,7 +117,8 @@ export function WeeklyProgressPage() {
                               className={`${styles.stateChip} ${styles[week.state]}`}
                               data-week-state={week.state}
                             >
-                              {WEEK_STATE_TEXT[week.state]}
+                              <span aria-hidden="true">{WEEK_STATE_SYMBOL[week.state]}</span>
+                              <span>{WEEK_STATE_TEXT[week.state]}</span>
                             </span>
                           </td>
                           <td>

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getTopicResults, getTopics, queryKeys } from '../api';
 import { AlertBanner, QueryStateBoundary } from '../components/common';
 import { AssessmentHistoryTable } from '../components/dashboard/AssessmentHistoryTable';
+import { ResultEntryForm } from '../components/dashboard/ResultEntryForm';
 import { TopicSelectorTabs } from '../components/dashboard/TopicSelectorTabs';
 import { TopicSummaryCard } from '../components/dashboard/TopicSummaryCard';
 import styles from './TopicDetailPage.module.css';
@@ -79,7 +80,10 @@ export function TopicDetailPage() {
           {(detail) => (
             <>
               <TopicSummaryCard topic={detail.topic} currentWeek={detail.current_week} />
-              <AssessmentHistoryTable assessments={detail.assessments} />
+              <div className={styles.contentGrid}>
+                <AssessmentHistoryTable assessments={detail.assessments} />
+                <ResultEntryForm topicId={detail.topic.id} assessments={detail.assessments} />
+              </div>
             </>
           )}
         </QueryStateBoundary>

@@ -32,7 +32,7 @@ interface ChartDatum {
   name: string;
   shortName: string;
   avgPct: number | null;
-  chartValue: number;
+  chartValue: number | null;
   label: Label;
   done: number;
   assigned: number;
@@ -45,6 +45,7 @@ function shortenTopicName(name: string): string {
 /**
  * Biểu đồ cột điểm trung bình theo từng chủ đề (Recharts) — FR02, FR03, FR04, NFR11.
  * Kèm đường ngưỡng 75% (Mạnh) / 50% (Trung bình) và danh sách đối chiếu có nhãn chữ.
+ * Giữ nguyên chartValue = null khi avg_pct = null để không vẽ nhầm thành điểm 0% (NFR04).
  */
 export function TopicScoreBarChart({ topics }: TopicScoreBarChartProps) {
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ export function TopicScoreBarChart({ topics }: TopicScoreBarChartProps) {
     name: t.name,
     shortName: shortenTopicName(t.name),
     avgPct: t.avg_pct,
-    chartValue: t.avg_pct ?? 0,
+    chartValue: t.avg_pct,
     label: t.label,
     done: t.assessments_done,
     assigned: t.assessments_assigned,
@@ -72,7 +73,11 @@ export function TopicScoreBarChart({ topics }: TopicScoreBarChartProps) {
         </p>
       </div>
 
-      <div className={styles.chartBox}>
+      <div
+        className={styles.chartBox}
+        role="img"
+        aria-label={`Biểu đồ cột so sánh điểm trung bình của ${topics.length} chủ đề theo phần trăm`}
+      >
         <ResponsiveContainer width="100%" height="100%" minWidth={280} minHeight={260}>
           <BarChart data={chartData} margin={{ top: 16, right: 24, left: 0, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
