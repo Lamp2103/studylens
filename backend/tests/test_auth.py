@@ -236,3 +236,124 @@ def test_all_eleven_openapi_endpoints_are_implemented_and_match_spec():
     }
     assert impl_routes == spec_routes
     assert len(impl_routes) == 11
+
+
+# ------------------------------------------------------------------ 6. Bổ sung bảo mật NFR06 (W5-B4)
+def test_all_nine_protected_endpoints_require_valid_bearer_token(auth_session):
+    """Mọi endpoint ngoài /health và /auth/login phải từ chối 401 khi thiếu hoặc sai Bearer token."""
+    import base64
+
+    # Giả mạo JWT với alg=none (tấn công algorithm confusion)
+    header = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT"}').rstrip(b"=").decode()
+    payload = (
+        base64.urlsafe_b64encode(b'{"sub":"2","iat":1700000000,"exp":9999999999}')
+        .rstrip(b"=")
+        .decode()
+    )
+    alg_none_token = f"{header}.{payload}."
+
+    protected_calls = [
+        ("POST", "/auth/logout", None),
+        ("GET", "/auth/me", None),
+        ("GET", "/dashboard/summary", None),
+        ("GET", "/topics", None),
+        ("GET", "/topics/1/results", None),
+        ("GET", "/analysis/strengths-weaknesses", None),
+        ("GET", "/recommendations", None),
+        ("GET", "/progress/weekly", None),
+        ("POST", "/results", {"assessment_id": 1, "score": 8, "wrong_count": 2}),
+    ]
+
+    bad_header_sets = [
+        {},
+        {"Authorization": "Basic dXNlcjpwYXNz"},
+        {"Authorization": f"Bearer {alg_none_token}"},
+    ]
+
+    async def _run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            for method, path, body in protected_calls:
+                for hdrs in bad_header_sets:
+                    res = await client.request(method, path, headers=hdrs, json=body)
+                    assert res.status_code == 401, f"{method} {path} với {hdrs}"
+                    assert res.json()["error"]["code"] == "unauthorized"
+
+    anyio.run(_run)
+
+
+def test_auth_responses_never_leak_password_hash_and_production_rejects_default_secret(
+    auth_session,
+):
+    """Phản hồi xác thực không bao giờ lộ password_hash; production cấm SECRET_KEY mặc định."""
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+
+    with pytest.raises(ValidationError):
+        Settings(environment="production", secret_key="dev-only-secret-change-me")
+
+    async def _run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            login = await client.post(
+                "/auth/login", json={"username": "sv02", "password": DEFAULT_PASSWORD}
+            )
+            assert login.status_code == 200
+            assert "password" not in login.text.lower()
+            token = login.json()["access_token"]
+
+            me = await client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+            assert me.status_code == 200
+            assert "password" not in me.text.lower()
+
+    anyio.run(_run)
+
+
+def test_post_result_is_isolated_between_users(auth_session):
+    """Ghi nhận kết quả của sv01 không làm thay đổi dữ liệu và gợi ý của sv02."""
+    from app.models import Assessment
+
+    week1_a = auth_session.scalars(select(Assessment).where(Assessment.week_no == 1)).first()
+    assert week1_a is not None
+
+    async def _run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            t1 = (
+                await client.post(
+                    "/auth/login", json={"username": "sv01", "password": DEFAULT_PASSWORD}
+                )
+            ).json()["access_token"]
+            t2 = (
+                await client.post(
+                    "/auth/login", json={"username": "sv02", "password": DEFAULT_PASSWORD}
+                )
+            ).json()["access_token"]
+            h1 = {"Authorization": f"Bearer {t1}"}
+            h2 = {"Authorization": f"Bearer {t2}"}
+
+            sv02_dash_before = (await client.get("/dashboard/summary", headers=h2)).json()
+            sv02_recs_before = (await client.get("/recommendations", headers=h2)).json()["items"]
+
+            post = await client.post(
+                "/results",
+                json={
+                    "assessment_id": week1_a.id,
+                    "score": 0,
+                    "wrong_count": week1_a.total_questions,
+                },
+                headers=h1,
+            )
+            assert post.status_code == 201
+
+            sv02_dash_after = (await client.get("/dashboard/summary", headers=h2)).json()
+            sv02_recs_after = (await client.get("/recommendations", headers=h2)).json()["items"]
+
+            assert sv02_dash_after["average_pct"] == sv02_dash_before["average_pct"]
+            assert sv02_dash_after["completion"] == sv02_dash_before["completion"]
+            assert [r["topic"]["id"] for r in sv02_recs_after] == [
+                r["topic"]["id"] for r in sv02_recs_before
+            ]
+
+    anyio.run(_run)

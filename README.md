@@ -24,6 +24,10 @@ Trên Linux, macOS hoặc **Git Bash (Windows)**, chạy từ thư mục gốc c
 
 # Khởi chạy đồng thời Backend (http://127.0.0.1:8000) và Frontend (http://127.0.0.1:5173)
 ./scripts/run-dev.sh
+
+# Reset và seed lại nhanh dữ liệu mô phỏng bằng một lệnh (dùng giữa các phiên usability test)
+./scripts/reset-db.sh          # Linux / macOS / Git Bash (thêm --fresh để xóa hẳn DB và migrate từ đầu)
+.\scripts\reset-db.ps1         # Windows PowerShell (thêm -Fresh để xóa hẳn DB và migrate từ đầu)
 ```
 
 > **Tài khoản mô phỏng (dữ liệu thử nghiệm, `is_synthetic = true`)**: `sv01`, `sv02`, `sv03`, `sv04`, `sv05` — mật khẩu chung: `Demo@123`. Khuyến nghị dùng **`sv02`** để trải nghiệm đầy đủ cả 3 nhóm Mạnh/Trung bình/Yếu và 3 gợi ý ôn tập có giải thích.

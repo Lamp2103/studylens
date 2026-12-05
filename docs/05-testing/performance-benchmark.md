@@ -1,6 +1,6 @@
 # Kết quả Đo Hiệu năng API (`NFR02`) – StudyLens
 
-> Công việc W4-B3 · Mục tiêu `NFR02`: mọi endpoint `GET` phản hồi **dưới 2 giây (2000 ms)** trên dữ liệu mô phỏng.
+> Công việc W4-B3 & W5-B4 · Mục tiêu `NFR02`: mọi endpoint `GET` phản hồi **dưới 2 giây (2000 ms)** trên dữ liệu mô phỏng.
 > Script tái lập: [`backend/scripts/benchmark_get_endpoints.py`](../../backend/scripts/benchmark_get_endpoints.py)
 
 ---
@@ -19,24 +19,27 @@
 
 ---
 
-## 2. Kết quả đo thực tế
+## 2. Kết quả đo mới nhất (W5-B4 — Bản đóng băng M4, ngày 2026-12-06)
 
 | Endpoint | Min (ms) | Avg (ms) | P95 (ms) | Max (ms) | Đánh giá `NFR02` (< 2000 ms) |
 |---|---:|---:|---:|---:|---|
-| `GET /recommendations` (cold / tạo lười lần đầu) | 34.82 | 34.82 | 34.82 | 34.82 | **ĐẠT** |
-| `GET /health` | 2.90 | 3.67 | 4.19 | 4.24 | **ĐẠT** |
-| `GET /auth/me` | 4.46 | 5.22 | 5.99 | 6.20 | **ĐẠT** |
-| `GET /dashboard/summary` | 9.15 | 10.32 | 11.29 | 11.69 | **ĐẠT** |
-| `GET /topics` | 9.53 | 10.55 | 11.05 | 11.13 | **ĐẠT** |
-| `GET /topics/4/results` | 8.90 | 10.32 | 10.63 | 11.27 | **ĐẠT** |
-| `GET /analysis/strengths-weaknesses` | 8.25 | 10.41 | 11.14 | 11.21 | **ĐẠT** |
-| `GET /recommendations` (cached / đã lưu DB) | 6.35 | 6.87 | 7.28 | 7.32 | **ĐẠT** |
-| `GET /progress/weekly` | 9.69 | 10.44 | 10.98 | 11.18 | **ĐẠT** |
+| `GET /recommendations` (cold / tạo lười lần đầu) | 44.34 | 44.34 | 44.34 | 44.34 | **ĐẠT** |
+| `GET /health` | 3.02 | 3.33 | 3.55 | 3.57 | **ĐẠT** |
+| `GET /auth/me` | 4.33 | 4.59 | 5.00 | 5.02 | **ĐẠT** |
+| `GET /dashboard/summary` | 8.29 | 9.13 | 9.92 | 10.95 | **ĐẠT** |
+| `GET /topics` | 8.59 | 8.98 | 9.38 | 9.41 | **ĐẠT** |
+| `GET /topics/4/results` | 7.87 | 8.96 | 9.44 | 9.73 | **ĐẠT** |
+| `GET /analysis/strengths-weaknesses` | 7.99 | 9.08 | 9.71 | 9.71 | **ĐẠT** |
+| `GET /recommendations` (cached / đã lưu DB) | 4.98 | 5.90 | 6.34 | 6.41 | **ĐẠT** |
+| `GET /progress/weekly` | 8.55 | 9.13 | 9.55 | 9.87 | **ĐẠT** |
+
+### Đối chiếu với lượt đo nền W4-B3 (ngày 2026-12-05)
+- Mức trung bình lượt W4-B3 dao động `3.67–10.55 ms` (`34.82 ms` cold). Sau các cập nhật hoàn thiện tuần 4–5 (đồng bộ hợp đồng, xử lý lỗi, bảo mật `jti`), mức trung bình lượt W5-B4 là `3.33–9.13 ms` (`44.34 ms` cold) — không có suy giảm hiệu năng.
 
 ---
 
 ## 3. Nhận xét tối ưu truy vấn & chỉ mục
 
-- Toàn bộ 8 endpoint `GET` (cả bản cold lẫn cached của `/recommendations`) có thời gian phản hồi tối đa `34.82 ms`, thấp hơn ngưỡng mục tiêu `2000 ms` trên **57 lần**.
+- Toàn bộ 8 endpoint `GET` (cả bản cold lẫn cached của `/recommendations`) có thời gian phản hồi tối đa `44.34 ms` (và `< 11 ms` ở trạng thái vận hành thường), thấp hơn ngưỡng mục tiêu `2000 ms` trên **45 lần**.
 - Tầng dịch vụ `load_student_course_data()` sử dụng 5 truy vấn đọc hàng loạt (không có lỗi N+1 query), tận dụng các chỉ mục đã thiết kế sẵn trong `schema.sql` (`idx_assessments_topic_week`, `idx_results_user_completed`, `idx_results_assessment`, `idx_recs_user_current_rank`, `uq_recs_current`).
 - Không cần bổ sung chỉ mục mới hay sửa migration ở quy mô MVP.

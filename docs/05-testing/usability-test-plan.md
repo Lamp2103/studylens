@@ -36,7 +36,9 @@
 
 - **Thiết bị**: Máy tính xách tay/để bàn, độ phân giải tối thiểu `1366×768`, trình duyệt Chrome hoặc Edge bản mới nhất.
 - **Tài khoản mô phỏng dùng cho kiểm thử**: `sv02` / `Demo@123` (`is_synthetic = true`, có đủ cả 3 nhóm Mạnh / Trung bình / Yếu, xu hướng giảm rõ rệt ở tuần 4–5 và 3 gợi ý ôn tập kèm đủ 3 loại lý do).
-- **Trạng thái trước mỗi phiên**: Chạy `python -m app.seed.seed_data --reset` để đưa dữ liệu của `sv02` về trạng thái ban đầu giống nhau cho mọi người tham gia.
+- **Trạng thái trước mỗi phiên**: Chạy một lệnh để đưa dữ liệu của `sv02` về trạng thái ban đầu giống nhau cho mọi người tham gia (chạy được ngay cả khi máy chủ Backend đang bật):
+  - Windows PowerShell: `.\scripts\reset-db.ps1` (thêm `-Fresh` sau khi dừng server nếu muốn xóa hẳn file SQLite và chạy lại migration từ đầu).
+  - Linux / macOS / Git Bash: `./scripts/reset-db.sh` (thêm `--fresh` để xóa hẳn file SQLite và chạy lại migration từ đầu).
 - **Vai trò điều phối**:
   - 1 người điều phối (Moderator): đọc hướng dẫn, giao từng nhiệm vụ, nhắc người dùng nói suy nghĩ thành tiếng (*think-aloud*), không gợi ý nút bấm.
   - 1 người ghi chép (Observer): bấm giờ, ghi lại thao tác sai/lúng túng và nhận xét vào Phiếu quan sát (Mục 6).
