@@ -14,7 +14,21 @@ Chi tiết quyết định công nghệ và lý do lựa chọn: [`docs/01-requi
 
 ## 2. Hướng dẫn Cài đặt & Chạy Nhanh
 
-### 2.1. Backend (`backend/`)
+### 2.0. Cài đặt & Chạy tự động bằng Script (Khuyến nghị)
+
+Trên Linux, macOS hoặc **Git Bash (Windows)**, chạy từ thư mục gốc của repo:
+
+```bash
+# Cài đặt môi trường từ máy sạch (tạo .venv, cài gói, migrate DB, seed dữ liệu, npm ci)
+./scripts/setup.sh
+
+# Khởi chạy đồng thời Backend (http://127.0.0.1:8000) và Frontend (http://127.0.0.1:5173)
+./scripts/run-dev.sh
+```
+
+> **Tài khoản mô phỏng (dữ liệu thử nghiệm, `is_synthetic = true`)**: `sv01`, `sv02`, `sv03`, `sv04`, `sv05` — mật khẩu chung: `Demo@123`. Khuyến nghị dùng **`sv02`** để trải nghiệm đầy đủ cả 3 nhóm Mạnh/Trung bình/Yếu và 3 gợi ý ôn tập có giải thích.
+
+### 2.1. Cài đặt thủ công – Backend (`backend/`)
 
 Xem hướng dẫn chi tiết tại [`backend/README.md`](./backend/README.md).
 
@@ -74,6 +88,9 @@ npm run build
 | [`docs/03-api/seed-data-design.md`](./docs/03-api/seed-data-design.md) | Thiết kế 5 hồ sơ sinh viên mô phỏng (`sv01`..`sv05`) và kết quả kỳ vọng |
 | [`docs/04-design/figma-link.md`](./docs/04-design/figma-link.md) | Liên kết file Figma và 5 màn hình Wireframe low-fi (`W1-A2`) |
 | [`docs/04-design/component-list.md`](./docs/04-design/component-list.md) | Danh sách thành phần giao diện UI và ma trận sử dụng trên 5 màn hình (`W1-A4`) |
+| [`docs/05-testing/usability-test-plan.md`](./docs/05-testing/usability-test-plan.md) | Kế hoạch kiểm thử khả năng sử dụng, 5 nhiệm vụ mẫu, phiếu quan sát và mẫu thông báo `NFR07` |
+| [`docs/05-testing/sus-questionnaire.md`](./docs/05-testing/sus-questionnaire.md) | Bảng câu hỏi SUS tiếng Việt, công thức tính điểm và bảng tổng hợp kết quả |
+| [`docs/05-testing/performance-benchmark.md`](./docs/05-testing/performance-benchmark.md) | Kết quả đo hiệu năng mọi endpoint `GET` theo `NFR02` (< 2 giây) |
 
 ## 4. Quy ước Đóng góp & AI Agents
 - Quy ước nhánh Git, commit và tạo Pull Request: xem [`CONTRIBUTING.md`](./CONTRIBUTING.md).
