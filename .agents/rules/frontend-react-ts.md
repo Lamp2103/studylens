@@ -18,7 +18,7 @@ description: Quy tắc kỹ thuật cho Frontend StudyLens (React 19, TypeScript
   - Tự động gắn header `Authorization: Bearer <token>` từ `localStorage` (`studylens_access_token`).
   - Chuẩn hóa lỗi từ khuôn mẫu `{"error": {"code", "message", "fields"}}` thành `ApiError`; khi nhận HTTP `401`, xóa token và điều hướng về `/login` (`FR01`, `FR12`).
   - **Lưu ý tích hợp thật**: `fallbackToMockOnNetworkError` mặc định là `true` khi có hàm `mock`; cần cẩn trọng khi test tích hợp E2E để không nhầm dữ liệu mock với lỗi kết nối Backend.
-- **Đăng xuất (`FR12`)**: Backend dùng JWT stateless theo `openapi.yaml` (**không có endpoint `POST /auth/logout`**). Khi đăng xuất, chỉ cần xóa token cục bộ (`clearAccessToken()`), xóa cache TanStack Query (`queryClient.clear()`) và điều hướng về `/login`.
+- **Đăng xuất (`FR12`)**: Xóa token cục bộ ngay lập tức (`clearAccessToken()`), gửi `POST /auth/logout` kèm Bearer token để Backend thu hồi `jti` trong bộ nhớ (bỏ qua lỗi mạng nếu có), xóa cache TanStack Query (`queryClient.clear()`) và điều hướng về `/login` (`replace: true`).
 - **Cập nhật kết quả (`FR08`)**: Sau khi `POST /results` thành công (`201`), gọi `queryClient.invalidateQueries()` để tự động làm mới Dashboard, Chủ đề, Tiến bộ tuần và Gợi ý ôn tập.
 
 ## 3. Quy tắc Hiển thị Số liệu, Nhãn & Khả năng Tiếp cận (`NFR04`, `NFR05`, `NFR11`)

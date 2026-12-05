@@ -78,12 +78,19 @@ describe('Luồng đăng nhập, bảo vệ route và đăng xuất (W4-A3, FR01
     vi.spyOn(api, 'getDashboardSummary').mockResolvedValue(mockDashboardSummary);
     vi.spyOn(api, 'getTopics').mockResolvedValue(mockTopicList);
     vi.spyOn(api, 'getRecommendations').mockResolvedValue(mockRecommendations);
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify(mockLoginResponse), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    );
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/auth/logout')) {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify(mockLoginResponse), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock;
 
     const { clearSpy, unmount } = renderApp(['/login'], null);
 
@@ -97,7 +104,7 @@ describe('Luồng đăng nhập, bảo vệ route và đăng xuất (W4-A3, FR01
     expect(getAccessToken()).toBe(mockLoginResponse.access_token);
     expect(screen.getByText(mockLoginResponse.user.display_name)).toBeInTheDocument();
 
-    // Nhấn Đăng xuất (FR12)
+    // Nhấn Đăng xuất (FR12) -> phải gọi POST /auth/logout kèm Bearer token và xóa token cục bộ
     fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
 
     expect(
@@ -105,6 +112,15 @@ describe('Luồng đăng nhập, bảo vệ route và đăng xuất (W4-A3, FR01
     ).toBeInTheDocument();
     expect(getAccessToken()).toBeNull();
     expect(clearSpy).toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/auth\/logout$/),
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: `Bearer ${mockLoginResponse.access_token}`,
+        }),
+      }),
+    );
 
     // Mở lại Dashboard sau đăng xuất (giả lập quay lại bằng Back) -> vẫn bị chặn về /login
     unmount();

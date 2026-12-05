@@ -19,7 +19,7 @@ Khung dự án Frontend (Vite 6, React 19, TypeScript, ESLint, Prettier, Vitest,
 2. **Xác thực (`FR01`, `FR12`)**:
    - `POST /auth/login` (với `auth: false`): lưu `access_token` qua `setAccessToken()`, hiển thị `error.message` qua `AlertBanner` nếu nhận `401 invalid_credentials`.
    - `GET /auth/me`: khôi phục phiên người dùng khi tải lại trang.
-   - Đăng xuất (`FR12`): Backend dùng JWT stateless (**không có endpoint `POST /auth/logout`**); chỉ xóa token (`clearAccessToken()`), gọi `queryClient.clear()` và chuyển hướng về `/login`.
+   - Đăng xuất (`FR12`): Gọi `logout()` (xóa token cục bộ ngay lập tức và gửi `POST /auth/logout` để Backend thu hồi `jti`), gọi `queryClient.clear()` và chuyển hướng về `/login` (`replace: true`).
 3. **Cập nhật kết quả (`FR08`)**:
    - Dùng `useMutation` gọi `createResult()` (`POST /results`).
    - Khi trả `422 validation_error`, hiển thị lỗi chi tiết từng trường từ `error.fields` ngay tại ô nhập tương ứng; khi trả `409 assessment_not_assigned`, hiển thị `error.message`.

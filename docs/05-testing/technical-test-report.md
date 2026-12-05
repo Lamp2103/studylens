@@ -13,7 +13,7 @@
 | Backend runtime | Python `3.12.10`, FastAPI `0.162.2`, SQLAlchemy `2.1.8`, SQLite `3.49.1` |
 | Công cụ kiểm thử Backend | `pytest 9.2.0`, `httpx 0.28.1` (`ASGITransport`), `ruff 0.17.4` |
 | Quy mô dữ liệu mô phỏng | 1 môn học (`DEMO101`), 6 chủ đề, 18 bài đánh giá, 5 tài khoản sinh viên mô phỏng (`sv01`–`sv05`, `is_synthetic = 1`) |
-| Kết quả chạy tự động gần nhất | **207 passed, 0 failed** (`17,16s`); `ruff check` & `ruff format --check`: **0 lỗi**; đủ **11/11 endpoint** khớp `openapi.yaml` |
+| Kết quả chạy tự động gần nhất | Backend: **240 passed, 0 failed**, `ruff check` & `ruff format --check`: **0 lỗi**, đủ **11/11 endpoint** khớp `openapi.yaml` · Frontend: **56 passed, 0 failed** (`vitest`), `typecheck` / `lint` / `format:check` / `build`: **0 lỗi** |
 
 > **Lưu ý phạm vi dữ liệu**: Toàn bộ kết quả kiểm thử kỹ thuật dưới đây được đo trên **dữ liệu mô phỏng (`is_synthetic = 1`)** của 5 hồ sơ sinh viên thử nghiệm, không phải dữ liệu học tập thật.
 
@@ -23,17 +23,17 @@
 
 | Mã NFR | Yêu cầu | Cách kiểm thử | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
-| **NFR01** | Tính đúng đắn chức năng (Frontend + Backend) | Test tích hợp đầu-cuối API trên 5 sinh viên (`sv01`–`sv05`) + Vitest cho các thành phần UI | Backend **ĐẠT** · Frontend *(điền sau W4-A5)* | `backend/tests/test_api.py`, `frontend/src/**/*.test.tsx` |
+| **NFR01** | Tính đúng đắn chức năng (Frontend + Backend) | Test tích hợp đầu-cuối API trên 5 sinh viên (`sv01`–`sv05`) + Vitest cho các thành phần UI và luồng xác thực/nhập kết quả | **ĐẠT** (Backend `240 passed` · Frontend `56 passed`) | `backend/tests/test_api.py`, `frontend/src/tests/*.test.tsx` |
 | **NFR02** | Hiệu năng: mọi `GET` phản hồi `< 2 giây` | Chạy script benchmark 20 lượt/endpoint trên SQLite đã seed `sv02` | **ĐẠT** (max `34,82 ms` cold; `11,69 ms` warm) | [`performance-benchmark.md`](./performance-benchmark.md), `backend/scripts/benchmark_get_endpoints.py` |
 | **NFR03** | Độ chính xác chỉ số: khớp tuyệt đối bản tham chiếu | Unit test đối chiếu `compute_student_metrics()` & `generate_recommendations()` với `reference_metrics.py` trên cả 5 sinh viên (`sv01`–`sv05`) ở tuần 5 & tuần 6, cùng 16 file JSON mẫu | **ĐẠT** (0 sai lệch) | `backend/tests/test_metrics.py`, `backend/tests/test_recommender.py`, `backend/tests/test_learning_routes.py` |
 | **NFR04** | Khả năng sử dụng (SUS ≥ 68, tỷ lệ hoàn thành ≥ 85%) | Kiểm thử khả năng sử dụng với 5–8 sinh viên tự nguyện theo kế hoạch và bảng hỏi SUS | *Đang chuẩn bị (chạy tuần 5–6)* | [`usability-test-plan.md`](./usability-test-plan.md), [`sus-questionnaire.md`](./sus-questionnaire.md) |
 | **NFR05** | Tính giải thích được của gợi ý ôn tập | Kiểm thử tự động 4 bất biến: `≥ 1` lý do, `reason_text == " ".join(reasons)`, mọi con số trong lời giải thích khớp `metrics`, `evidence_json` đúng schema | **ĐẠT** (100% trên `sv01`–`sv05` và ca biên) | `backend/tests/test_recommender.py::test_nfr05_explainability_invariants_across_all_demo_students` |
 | **NFR06** | Bảo mật & không rò rỉ thông tin nội bộ | Kiểm thử bcrypt, lỗi đăng nhập thống nhất (`invalid_credentials`), JWT hết hạn/sai chữ ký/thu hồi khi `POST /auth/logout`, `is_active = 0`, cô lập dữ liệu giữa sinh viên, lỗi `500` không lộ stack trace | **ĐẠT** | `backend/tests/test_auth.py`, `backend/tests/test_security.py`, `backend/tests/test_error_handling.py`, `backend/tests/test_api.py` |
-| **NFR07** | Minh bạch dữ liệu thử nghiệm & thông báo thu thập dữ liệu | Kiểm tra cờ `is_synthetic = true` trả qua API, nhãn "Dữ liệu thử nghiệm" trên UI và mẫu thông báo đồng ý tham gia | API & Tài liệu **ĐẠT** · UI *(rà soát W4-A4)* | `backend/tests/test_auth.py`, [`usability-test-plan.md`](./usability-test-plan.md) mục 7 |
+| **NFR07** | Minh bạch dữ liệu thử nghiệm & thông báo thu thập dữ liệu | Kiểm tra cờ `is_synthetic = true` trả qua API, nhãn "Dữ liệu thử nghiệm" trên UI và mẫu thông báo đồng ý tham gia | **ĐẠT** (API, UI & Tài liệu) | `backend/tests/test_auth.py`, `frontend/src/tests/dashboardPage.test.tsx`, [`usability-test-plan.md`](./usability-test-plan.md) mục 7 |
 | **NFR08** | Độ tin cậy & xử lý ca biên an toàn | Kiểm thử sinh viên chưa làm bài (`null` ≠ `0`), tuần 0 (`assigned = 0`), sau tuần 6, DB lỗi trả `503` (`/health`) và `500` (endpoint nghiệp vụ), từ chối dữ liệu sai (`404`/`409`/`422`) | **ĐẠT** | `backend/tests/test_reliability.py`, `backend/tests/test_results.py`, `backend/tests/test_error_handling.py` |
-| **NFR09** | Tương thích trình duyệt máy tính (Chrome, Edge) | Kiểm tra thủ công toàn bộ 5 màn hình trên Chrome và Edge ở độ phân giải ≥ `1366×768` | *Điền sau W4-A4* | Bảng kiểm trình duyệt (Mục 7) |
+| **NFR09** | Tương thích trình duyệt máy tính (Chrome, Edge) | Kiểm tra chuẩn CSS/SVG tương thích Chrome & Edge ở độ phân giải ≥ `1366×768` | **ĐẠT** *(rà soát mã & layout; kiểm thử thực địa thêm ở Tuần 5)* | [`nfr04-nfr11-audit.md`](./nfr04-nfr11-audit.md) |
 | **NFR10** | Khả năng bảo trì & tách lớp kiến trúc | Xác minh `app/analytics/` độc lập hoàn toàn khỏi `fastapi`/`sqlalchemy`, migration đồng bộ model & `schema.sql`, `ruff` sạch, script `setup.sh`/`run-dev.sh` | **ĐẠT** | `backend/tests/test_analytics_contract.py`, `backend/tests/test_migrations.py`, `scripts/setup.sh` |
-| **NFR11** | Khả năng tiếp cận (không chỉ dùng màu, tương phản, bàn phím) | Kiểm thử nhãn có cả chữ + biểu tượng, bảng số liệu kèm biểu đồ, điều hướng bàn phím | *Điền sau W4-A4 & W4-A5* | `frontend/src/components/` & Vitest |
+| **NFR11** | Khả năng tiếp cận (không chỉ dùng màu, tương phản, bàn phím) | Rà soát tương phản WCAG AA (≥ 4.5:1), nhãn có cả chữ + biểu tượng, bảng số liệu kèm biểu đồ, điều hướng bàn phím & `:focus-visible` | **ĐẠT** (Frontend `56 passed` + biên bản audit) | [`nfr04-nfr11-audit.md`](./nfr04-nfr11-audit.md), `frontend/src/tests/nfrUiStates.test.tsx` |
 
 ---
 

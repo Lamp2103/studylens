@@ -12,13 +12,13 @@ function renderForm() {
   });
   const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-  render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <ResultEntryForm topicId={4} assessments={mockTopicResults.assessments} />
     </QueryClientProvider>,
   );
 
-  return { queryClient, invalidateSpy };
+  return { ...view, queryClient, invalidateSpy };
 }
 
 describe('ResultEntryForm & useCreateResult (W4-A2, FR08, NFR08)', () => {
@@ -98,5 +98,25 @@ describe('ResultEntryForm & useCreateResult (W4-A2, FR08, NFR08)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Lưu kết quả/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it('giữ nguyên thông báo lưu thành công khi danh sách assessments được refetch trong cùng chủ đề', async () => {
+    vi.spyOn(api, 'createResult').mockResolvedValue(mockResultCreated);
+    const { rerender, queryClient } = renderForm();
+
+    fireEvent.change(screen.getByLabelText(/Điểm đạt được/), { target: { value: '8' } });
+    fireEvent.change(screen.getByLabelText(/Số câu trả lời sai/), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu kết quả/ }));
+
+    expect(await screen.findByText(/Đã lưu lần làm thứ/)).toBeInTheDocument();
+
+    // Mô phỏng TanStack Query refetch trả về mảng assessments mới trong cùng topicId = 4
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <ResultEntryForm topicId={4} assessments={[...mockTopicResults.assessments]} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(/Đã lưu lần làm thứ/)).toBeInTheDocument();
   });
 });

@@ -33,7 +33,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   );
 
   const performSignOut = useCallback(() => {
-    apiLogout();
+    void apiLogout();
     queryClient.clear();
     setUser(null);
     navigate('/login', { replace: true });

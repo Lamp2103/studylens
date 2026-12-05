@@ -29,33 +29,26 @@ Không suy đoán yêu cầu hoặc tự đặt công thức. Luôn tra cứu c�
 
 ---
 
-## 3. Hiện trạng Triển khai Thực tế (Sau Tuần 3)
+## 3. Hiện trạng Triển khai Thực tế (Sau Tuần 4 — Đạt Mốc M3)
 
 ### Backend (`backend/` — Python 3.12, FastAPI, SQLAlchemy 2.1, Alembic, SQLite)
-- **Đã hoàn thành & kiểm thử xanh (`216 passed`, `ruff check` & `ruff format` sạch)**:
-  - `app/core/`: `config.py`, `database.py` (SQLAlchemy 2.x sync, tự động bật `PRAGMA foreign_keys=ON`), `security.py` (`bcrypt` trực tiếp + JWT HS256 chuẩn RFC 7519), `time.py` (`to_iso`, `utc_now_iso`).
+- **Đã hoàn thành & kiểm thử xanh (`240 passed`, `ruff check` & `ruff format` sạch)**:
+  - `app/core/`: `config.py`, `database.py` (SQLAlchemy 2.x sync, tự động bật `PRAGMA foreign_keys=ON`), `errors.py` (handler lỗi toàn cục `401`/`404`/`409`/`422`/`500` không lộ chi tiết nội bộ), `security.py` (`bcrypt` trực tiếp + JWT HS256 chuẩn RFC 7519 + thu hồi `jti` trong bộ nhớ), `time.py` (`to_iso`, `utc_now_iso`).
   - `app/models/`: Đủ 7 bảng (`User`, `Course`, `Topic`, `Assessment`, `Result`, `StudySession`, `Recommendation`) + `enums.py` + `_common.py`.
   - `app/schemas/`: Đủ toàn bộ Pydantic v2 schemas cho `openapi.yaml`.
-  - `app/analytics/`: Hoàn thiện bộ tính toán độc lập khỏi FastAPI (`constants.py`, `types.py`, `metrics.py`, `recommender.py`), khớp tuyệt đối với `tests/reference_metrics.py` trên cả 5 sinh viên `sv01`..`sv05`.
-  - `app/services/`: Hoàn thiện tầng dịch vụ cho `dashboard`, `topics`, `analysis`, `progress`, `recommendations` (tạo lười + làm mới), và `results` (ghi kết quả + tính lại gợi ý trong cùng 1 giao dịch DB).
-  - `app/api/deps.py`: `DbSession` và `CurrentUser` (xác thực Bearer JWT).
-  - `app/api/routes/`: Đã triển khai **8/10** endpoint (`GET /health`, `GET /dashboard/summary`, `GET /topics`, `GET /topics/{topic_id}/results`, `GET /analysis/strengths-weaknesses`, `GET /progress/weekly`, `GET /recommendations`, `POST /results`).
-  - `app/seed/seed_data.py` & `alembic/`: Migration khởi tạo 7 bảng và script seed dữ liệu xác định.
-- **Đang chờ hoàn thiện (Ưu tiên cao)**:
-  - `app/api/routes/auth.py` (và `tests/test_auth.py`): Triển khai 2 endpoint còn thiếu trong `openapi.yaml` là **`POST /auth/login`** và **`GET /auth/me`** (`FR01`, `FR12`), đăng ký vào `app/api/routes/__init__.py`.
+  - `app/analytics/`: Bộ tính toán độc lập khỏi FastAPI (`constants.py`, `types.py`, `metrics.py`, `recommender.py`), khớp tuyệt đối với `tests/reference_metrics.py` trên cả 5 sinh viên `sv01`..`sv05` và các ca biên.
+  - `app/services/`: Đầy đủ tầng dịch vụ (`auth`, `dashboard`, `topics`, `analysis`, `progress`, `recommendations`, `results`).
+  - `app/api/routes/`: Đủ **11/11** endpoint theo `openapi.yaml` (`GET /health`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /dashboard/summary`, `GET /topics`, `GET /topics/{topic_id}/results`, `GET /analysis/strengths-weaknesses`, `GET /progress/weekly`, `GET /recommendations`, `POST /results`).
+  - `scripts/benchmark_get_endpoints.py` & `docs/05-testing/`: Đã đo hiệu năng `NFR02` (`< 35 ms`, đạt chuẩn `< 2000 ms`) và hoàn thiện báo cáo kiểm thử kỹ thuật `technical-test-report.md`.
 
 ### Frontend (`frontend/` — React 19, TypeScript, Vite 6, React Router 7, TanStack Query 5, Recharts 2, Vitest 3)
-- **Đã hoàn thành & kiểm thử xanh (`typecheck`, `lint`, `format:check`, `37 passed`, `build` sạch)**:
-  - `src/types/api.ts`: Đủ toàn bộ TypeScript interfaces khớp 100% `snake_case` với `openapi.yaml`.
-  - `src/mocks/`: Bản sao 16 file JSON mẫu và hàm helper mock (`src/mocks/index.ts`).
-  - `src/api/`: `client.ts` (gắn Bearer JWT, chuẩn hóa lỗi `ErrorResponse`, xử lý `401`), `queryKeys.ts`, `auth.ts`, `dashboard.ts`, `topics.ts`, `progress.ts`, `recommendations.ts`.
-  - `src/utils/format.ts`: Định dạng số tiếng Việt, phân biệt `null` vs `0%`, ánh xạ nhãn/xu hướng theo `metrics-definition.md` Mục 8.
-  - `src/components/`: Đủ các thành phần dùng chung chuẩn `NFR11` (`StatusBadge`, `TrendBadge`, `AlertBanner`, `EmptyState`, `LoadingSkeleton`, `DataSourceTag`, `QueryStateBoundary`), biểu đồ (`TopicScoreBarChart`, `WeeklyProgressLineChart`), dashboard/topic (`KpiCard`, `StrengthsWeaknessesPanel`, `TopicSelectorTabs`, `TopicSummaryCard`, `AssessmentHistoryTable`) và gợi ý (`RecommendationCard`, `RecommendationRuleBanner`, `TopRecommendationPreview`).
-  - `src/pages/`: Đã hoàn thiện 4 trang (`DashboardPage`, `TopicDetailPage`, `WeeklyProgressPage`, `RecommendationPage`).
-- **Đang chờ hoàn thiện (Ưu tiên cao)**:
-  - `src/pages/LoginPage.tsx`: Hiện vẫn là khung placeholder từ Tuần 1 — cần xây dựng biểu mẫu đăng nhập gọi `POST /auth/login`, hiển thị lỗi `401 invalid_credentials` rõ ràng.
-  - Xác thực & bảo vệ route (`FR01`, `FR12`): Chặn truy cập các trang khi chưa đăng nhập, thêm nút **Đăng xuất** thật trên `AppLayout.tsx`, và sửa `logout()` trong `src/api/auth.ts` không gọi `POST /auth/logout` (vì Backend dùng JWT stateless, không có endpoint này).
-  - `ResultEntryForm` (`FR08`): Thêm biểu mẫu nhập kết quả bài làm mới gọi `POST /results` trên `TopicDetailPage.tsx` kèm `invalidateQueries` của TanStack Query.
+- **Đã hoàn thành & kiểm thử xanh (`typecheck`, `lint`, `format:check`, `56 passed`, `build` sạch)**:
+  - `src/types/api.ts`, `src/mocks/`, `src/api/`, `src/context/AuthContext.tsx`, `src/hooks/useCreateResult.ts`: Đủ toàn bộ API hooks, xác thực JWT (đăng nhập, khôi phục phiên `/auth/me`, đăng xuất gọi `POST /auth/logout` + xóa token & cache), `ProtectedRoute`, và `useCreateResult` tự động `invalidateQueries`.
+  - `src/components/`: Đủ các thành phần dùng chung chuẩn `NFR11`, biểu đồ Recharts (`TopicScoreBarChart`, `WeeklyProgressLineChart`), bảng/form (`ResultEntryForm`, `AssessmentHistoryTable`) và thẻ gợi ý (`RecommendationCard`).
+  - `src/pages/`: Hoàn thiện cả **5/5 trang** (`LoginPage`, `DashboardPage`, `TopicDetailPage`, `WeeklyProgressPage`, `RecommendationPage`) nối API thật.
+
+### Giai đoạn Tiếp theo (Tuần 5–6: M4 Đóng băng tính năng & M5 Kiểm thử Khả dụng)
+- Không thêm tính năng ngoài MVP (`FR09`–`FR11` giữ hoãn). Tập trung sửa lỗi nhỏ nếu phát sinh khi chạy thử nghiệm thực địa trên Chrome/Edge (`NFR09`), thực hiện Usability Test với 5–8 sinh viên (`usability-test-plan.md`, `sus-questionnaire.md`) và hoàn thiện báo cáo cuối kỳ.
 
 ---
 
