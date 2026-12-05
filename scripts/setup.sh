@@ -57,7 +57,7 @@ fi
 
 echo "    Chạy Alembic migration và khởi tạo dữ liệu mô phỏng..."
 "$VENV_PYTHON" -m alembic upgrade head
-"$VENV_PYTHON" -m app.seed.seed_data
+"$VENV_PYTHON" -m app.seed.seed_data --reset
 
 # 4. Cài đặt Frontend
 echo ""
@@ -75,7 +75,12 @@ if [ ! -f ".env" ] && [ -f ".env.example" ]; then
   echo "    Đã tạo frontend/.env từ .env.example"
 fi
 
+echo "    Kiểm tra build production Frontend..."
+npm run build
+
 echo ""
 echo "==> Hoàn tất cài đặt StudyLens!"
-echo "    Chạy dự án : ./scripts/run-dev.sh"
+echo "    Chạy dự án    : ./scripts/run-dev.sh"
+echo "    Reset dữ liệu : ./scripts/reset-db.sh"
 echo "    Tài khoản demo: sv01 .. sv05 | Mật khẩu: Demo@123"
+echo "    Lưu ý bảo mật : Khi đặt ENVIRONMENT=production trong backend/.env, BẮT BUỘC đặt SECRET_KEY riêng!"

@@ -93,31 +93,50 @@ def create_result(
         )
 
     completed_at_str = payload.completed_at if payload.completed_at is not None else to_iso(ts_utc)
-    completed_dt = _parse_iso_utc(completed_at_str)
-    if completed_dt > ts_utc:
+    completed_dt: datetime | None = None
+    try:
+        completed_dt = _parse_iso_utc(completed_at_str)
+    except ValueError:
         fields.append(
             {
                 "field": "completed_at",
-                "message": "Thời điểm hoàn thành không được ở tương lai.",
+                "message": "Thời điểm hoàn thành không phải ngày giờ hợp lệ.",
             }
         )
+    else:
+        if completed_dt > ts_utc:
+            fields.append(
+                {
+                    "field": "completed_at",
+                    "message": "Thời điểm hoàn thành không được ở tương lai.",
+                }
+            )
 
     if payload.started_at is not None:
-        started_dt = _parse_iso_utc(payload.started_at)
-        if started_dt > ts_utc:
+        try:
+            started_dt = _parse_iso_utc(payload.started_at)
+        except ValueError:
             fields.append(
                 {
                     "field": "started_at",
-                    "message": "Thời điểm bắt đầu không được ở tương lai.",
+                    "message": "Thời điểm bắt đầu không phải ngày giờ hợp lệ.",
                 }
             )
-        elif started_dt > completed_dt:
-            fields.append(
-                {
-                    "field": "started_at",
-                    "message": "Thời điểm bắt đầu không được sau thời điểm hoàn thành.",
-                }
-            )
+        else:
+            if started_dt > ts_utc:
+                fields.append(
+                    {
+                        "field": "started_at",
+                        "message": "Thời điểm bắt đầu không được ở tương lai.",
+                    }
+                )
+            elif completed_dt is not None and started_dt > completed_dt:
+                fields.append(
+                    {
+                        "field": "started_at",
+                        "message": "Thời điểm bắt đầu không được sau thời điểm hoàn thành.",
+                    }
+                )
 
     if fields:
         raise HTTPException(

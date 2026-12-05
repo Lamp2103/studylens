@@ -268,6 +268,18 @@ def test_invalid_inputs_are_rejected_without_corrupting_database(rel_session, mo
             "wrong_count": 5,
             "completed_at": "2099-01-01T00:00:00.000Z",
         },
+        {
+            "assessment_id": week1_a.id,
+            "score": 5,
+            "wrong_count": 5,
+            "completed_at": "2026-02-31T10:00:00.000Z",
+        },
+        {
+            "assessment_id": week1_a.id,
+            "score": 5,
+            "wrong_count": 5,
+            "started_at": "2026-13-01T10:00:00.000Z",
+        },
         {"assessment_id": week1_a.id, "score": 5, "wrong_count": 5, "extra_field": "x"},
     ]
 

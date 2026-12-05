@@ -1,6 +1,6 @@
 # Kế hoạch Kiểm thử Khả năng Sử dụng (Usability Test Plan) – StudyLens
 
-> Công việc W3-C5 & W4-C4 · **Phiên bản 2.0 (Bản cuối – đã chốt trước Mốc M4)**
+> Công việc W3-C5, W4-C4 & W5-C2 · **Phiên bản 2.1 (Kịch bản bản cuối sau tập luyện nội bộ — sẵn sàng cho các phiên chính thức sau mốc đóng băng M4)**
 > Liên kết yêu cầu: `FR01`–`FR08`, `FR12`, `NFR04`, `NFR05`, `NFR07`, `NFR09`, `NFR11`
 > Tài liệu đi kèm: [`sus-questionnaire.md`](./sus-questionnaire.md) · [`technical-test-report.md`](./technical-test-report.md)
 
@@ -138,20 +138,35 @@ Câu hỏi phỏng vấn nhanh sau khi hoàn thành:
 
 ## 8. Kịch bản điều phối chi tiết (Moderator Script)
 
-### 8.1 Checklist chuẩn bị trước mỗi phiên (5 phút)
-1. Đặt lại dữ liệu mô phỏng về trạng thái chuẩn:
+### 8.1 Checklist chuẩn bị trước mỗi phiên (3 phút)
+1. Đặt lại dữ liệu mô phỏng về trạng thái chuẩn bằng một lệnh (chạy được ngay khi Backend đang bật):
    ```bash
-   cd backend
-   python -m app.seed.seed_data --reset
+   # Linux / macOS / Git Bash
+   ./scripts/reset-db.sh
+
+   # Windows PowerShell
+   .\scripts\reset-db.ps1
    ```
 2. Khởi chạy hệ thống bằng `./scripts/run-dev.sh` (Backend `:8000`, Frontend `:5173`) và kiểm tra `http://127.0.0.1:8000/health` trả `200 ok`.
 3. Mở trình duyệt Chrome hoặc Edge ở **cửa sổ ẩn danh (Incognito/InPrivate)** để đảm bảo không còn `localStorage` hay lịch sử cũ, mở sẵn `http://127.0.0.1:5173/login`.
-4. Chuẩn bị sẵn bản in/form của Thông báo `NFR07` (Mục 7), Phiếu quan sát (Mục 6.2) và Bảng câu hỏi SUS ([`sus-questionnaire.md`](./sus-questionnaire.md)).
+4. Chuẩn bị sẵn bản in/form của Thông báo `NFR07` (Mục 7), Phiếu quan sát (Mục 6.2 — ghi rõ phiên bản/tag M4 đang dùng) và Bảng câu hỏi SUS ([`sus-questionnaire.md`](./sus-questionnaire.md)).
 
 ### 8.2 Lời dẫn mở đầu & quy tắc think-aloud
 - *"Cảm ơn bạn đã tham gia buổi đánh giá StudyLens. Hôm nay chúng mình kiểm thử **giao diện của hệ thống**, không phải kiểm tra năng lực của bạn — không có câu trả lời đúng hay sai. Trong lúc thao tác, nhờ bạn nói thành tiếng những gì bạn đang nhìn thấy hoặc đang băn khoăn để nhóm ghi nhận."*
 - Nếu người tham gia hỏi *"Bấm nút này có đúng không?"*, người điều phối trả lời trung lập: *"Bạn cứ làm theo cách bạn nghĩ là tự nhiên nhất."*
 - Chỉ gợi ý tối thiểu nếu người tham gia bị kẹt quá **90 giây** ở một bước (và ghi nhận vào cột **"Cần gợi ý"** trong Phiếu quan sát).
+
+### 8.3 Ghi nhận tập luyện nội bộ (W5-C2) & tinh chỉnh kịch bản bản cuối
+Qua lượt tập luyện nội bộ giữa các thành viên trước mốc đóng băng M4, nhóm đã rà soát và chốt các điểm tinh chỉnh sau:
+1. **Rút ngắn thời gian chuẩn bị giữa hai phiên từ 5 phút xuống < 1 phút**: Chuyển sang dùng script một lệnh `./scripts/reset-db.sh` / `.\scripts\reset-db.ps1` (không cần tắt `uvicorn` giữa các phiên).
+2. **Đối chiếu đáp án chuẩn cho 5 nhiệm vụ `T1`–`T5` trên dữ liệu `sv02` mới nhất**:
+   - `T1`: Chủ đề yếu nhất là **Đồ thị** (`25%`, nhãn **Yếu**, ngưỡng `< 50%`).
+   - `T2`: **Cây nhị phân** có `2/3` bài đã làm (`Bài tập 1: 50%`, `Bài tập 2: 40%`), `Quiz` ở trạng thái **Chưa làm**.
+   - `T3`: Tuần 4 đạt `50%`, tuần 5 đạt `35%` (giảm `15` điểm %); tuần 6 là **Sắp tới / Chưa có dữ liệu** (`null`, khác điểm `0%`).
+   - `T4`: Gợi ý hạng 1 là **Đồ thị** (điểm ưu tiên `66,7`) với 3 bằng chứng: điểm TB `25%`, sai `15/20` câu (`75%`), bài gần nhất giảm `10` điểm % (`30% → 20%`).
+   - `T5`: Sau khi nhập **Cây nhị phân – Quiz** (`12/20` điểm, sai `8` câu), điểm TB Cây nhị phân tăng từ `45%` (**Yếu**) lên `50%` (**Trung bình**) và danh sách gợi ý tự động cập nhật; sau khi **Đăng xuất**, bấm nút Back quay lại bị chặn về `/login`.
+3. **Phân bổ thời lượng tối đa**: Giới thiệu + `NFR07` (3 phút) → Đăng nhập làm quen (2 phút) → 5 nhiệm vụ `T1`–`T5` (tối đa 12 phút, ngắt gợi ý ở mốc 90 giây/nhiệm vụ) → SUS + 3 câu hỏi mở (5–8 phút). Tổng thời gian gói gọn trong **20–25 phút**.
+4. **Ghi nhận phiên bản bản build**: Bổ sung yêu cầu ghi rõ tag Git (`M4`) và tên/phiên bản trình duyệt Chrome hoặc Edge trên mỗi Phiếu quan sát để đối chiếu `NFR09` nếu có bản vá lỗi nhỏ giữa các lượt.
 
 ---
 
@@ -162,8 +177,8 @@ Mục tiêu của pilot là kiểm tra câu chữ 5 nhiệm vụ `T1`–`T5` có
 
 | Lượt Pilot | Mã | Ngày / Giờ dự kiến | Hình thức | Trạng thái | Ghi chú chỉnh sửa kịch bản |
 |---|---|---|---|---|---|
-| Pilot 1 | `PL01` | ____/____/2026 · __:__ | Trực tiếp / Online | ☐ Chưa chạy / ☐ Đã xong | |
-| Pilot 2 | `PL02` | ____/____/2026 · __:__ | Trực tiếp / Online | ☐ Chưa chạy / ☐ Đã xong | |
+| Tập luyện nội bộ (`W5-C2`) | `PL01` | 06/12/2026 | Nội bộ nhóm | ☑ Đã xong | Rà khớp số liệu `T1`–`T5` với `sv02`, chuyển reset sang script 1 lệnh (`reset-db.sh`/`.ps1`), chốt mốc can thiệp 90s |
+| Pilot ngoài nhóm *(tùy chọn)* | `PL02` | ____/____/2026 · __:__ | Trực tiếp / Online | ☐ Chưa chạy / ☐ Đã xong | |
 
 ### 9.2 Bảng lịch hẹn người tham gia chính thức (5–8 sinh viên tự nguyện)
 *(Điền lịch hẹn thực tế khi chốt với từng sinh viên tự nguyện; tối thiểu 5 người hoàn thành đầy đủ `T1`–`T5` + bảng SUS để đạt Mốc M5.)*
