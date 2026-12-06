@@ -98,6 +98,7 @@ npm run build
 | [`docs/05-testing/sus-questionnaire.md`](./docs/05-testing/sus-questionnaire.md) | Bảng câu hỏi SUS tiếng Việt, công thức tính điểm và bảng tổng hợp kết quả |
 | [`docs/05-testing/performance-benchmark.md`](./docs/05-testing/performance-benchmark.md) | Kết quả đo hiệu năng mọi endpoint `GET` theo `NFR02` (< 2 giây) |
 | [`docs/06-report/technical-architecture-chapter.md`](./docs/06-report/technical-architecture-chapter.md) | Bản nháp chương kỹ thuật: kiến trúc, schema 7 bảng, hợp đồng API, dữ liệu mô phỏng và giới hạn (`W5-B7`) |
+| [`docs/06-report/evaluation-chapter.md`](./docs/06-report/evaluation-chapter.md) | Bản nháp chương đánh giá: phương pháp đánh giá, kết quả kiểm thử kỹ thuật `NFR01`–`NFR11` và giới hạn (`W5-C7`) |
 
 ## 4. Quy ước Đóng góp & AI Agents
 - Quy ước nhánh Git, commit và tạo Pull Request: xem [`CONTRIBUTING.md`](./CONTRIBUTING.md).

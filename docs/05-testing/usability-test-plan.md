@@ -2,7 +2,7 @@
 
 > Công việc W3-C5, W4-C4 & W5-C2 · **Phiên bản 2.1 (Kịch bản bản cuối sau tập luyện nội bộ — sẵn sàng cho các phiên chính thức sau mốc đóng băng M4)**
 > Liên kết yêu cầu: `FR01`–`FR08`, `FR12`, `NFR04`, `NFR05`, `NFR07`, `NFR09`, `NFR11`
-> Tài liệu đi kèm: [`sus-questionnaire.md`](./sus-questionnaire.md) · [`technical-test-report.md`](./technical-test-report.md)
+> Tài liệu đi kèm: [`sus-questionnaire.md`](./sus-questionnaire.md) · [`technical-test-report.md`](./technical-test-report.md) · [`usability-results.xlsx`](./usability-results.xlsx) · [`consent-form-nfr07.md`](./usability-sessions/consent-form-nfr07.md) · [`observation-sheet-template.md`](./usability-sessions/observation-sheet-template.md)
 
 ---
 
