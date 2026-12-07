@@ -11,6 +11,11 @@ export interface AuthContextValue {
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Hook truy cập trạng thái đăng nhập (trả về null nếu gọi ngoài AuthProvider). */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
+}
+
 /** Hook truy cập trạng thái đăng nhập và hàm đăng nhập/đăng xuất. */
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);

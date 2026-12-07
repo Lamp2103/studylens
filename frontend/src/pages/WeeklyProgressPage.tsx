@@ -4,6 +4,7 @@ import { getWeeklyProgress, queryKeys } from '../api';
 import { WeeklyProgressLineChart } from '../components/charts/WeeklyProgressLineChart';
 import { QueryStateBoundary, TrendBadge } from '../components/common';
 import { KpiCard } from '../components/dashboard/KpiCard';
+import { PageHeader } from '../components/layout/PageHeader';
 import { formatPercent, WEEK_STATE_TEXT } from '../utils';
 import type { WeekState } from '../types';
 import styles from './WeeklyProgressPage.module.css';
@@ -23,14 +24,10 @@ export function WeeklyProgressPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Tiến bộ theo tuần</h1>
-          <p className={styles.subtitle}>
-            So sánh điểm trung bình và số bài hoàn thành qua các tuần có dữ liệu.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="Tiến bộ theo tuần"
+        subtitle="So sánh điểm trung bình và số bài hoàn thành qua các tuần có dữ liệu."
+      />
 
       <QueryStateBoundary
         query={weeklyQuery}

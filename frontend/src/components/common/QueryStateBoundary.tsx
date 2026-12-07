@@ -30,7 +30,14 @@ export function QueryStateBoundary<T>({
   }
 
   if (query.isError) {
-    return <AlertBanner variant="error" error={query.error} onRetry={() => void query.refetch()} />;
+    return (
+      <AlertBanner
+        variant="error"
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        isRetrying={query.isRefetching}
+      />
+    );
   }
 
   const data = query.data;

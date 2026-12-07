@@ -167,7 +167,7 @@ export function ResultEntryForm({ topicId, assessments }: ResultEntryFormProps) 
     <section className={styles.card} aria-labelledby="result-entry-heading">
       <div className={styles.header}>
         <h2 id="result-entry-heading" className={styles.title}>
-          Cập nhật kết quả mới (FR08)
+          Cập nhật kết quả bài làm mới
         </h2>
         <p className={styles.subtitle}>
           Ghi nhận lần làm mới cho bài đã giao. Dashboard, biểu đồ và gợi ý ôn tập sẽ tự động cập
@@ -216,7 +216,12 @@ export function ResultEntryForm({ topicId, assessments }: ResultEntryFormProps) 
                   disabled={a.status === 'not_assigned'}
                 >
                   {a.title} (Tuần {a.week_no} · Thang {formatNumberVi(a.max_score)} điểm
-                  {a.status === 'not_assigned' ? ' · Chưa giao' : ''})
+                  {a.status === 'not_assigned'
+                    ? ' · Chưa giao'
+                    : a.status === 'not_done'
+                      ? ' · Chưa làm'
+                      : ''}
+                  )
                 </option>
               ))}
             </select>

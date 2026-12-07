@@ -125,4 +125,18 @@ describe('Kiểm thử tổng hợp trạng thái UI & NFR04/NFR11 (W4-A5)', () 
     expect(skipLink).toHaveAttribute('href', '#main-content');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
   });
+
+  it('hiển thị nhãn Dữ liệu thử nghiệm nhất quán ở đầu trang Tiến bộ theo tuần khi user.is_synthetic = true (NFR07)', async () => {
+    vi.spyOn(api, 'getWeeklyProgress').mockResolvedValue({
+      as_of: '2026-11-12T11:00:00.000Z',
+      current_week: 5,
+      total_weeks: 6,
+      trend: { status: 'insufficient', delta_pct: null, latest_week: null, previous_week: null },
+      weeks: [],
+    });
+
+    renderWithProviders(<WeeklyProgressPage />);
+
+    expect(await screen.findByText('Dữ liệu thử nghiệm')).toBeInTheDocument();
+  });
 });

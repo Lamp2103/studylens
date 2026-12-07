@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getRecommendations, queryKeys } from '../api';
 import { QueryStateBoundary } from '../components/common';
+import { PageHeader } from '../components/layout/PageHeader';
 import { RecommendationCard } from '../components/recommendation/RecommendationCard';
 import { RecommendationRuleBanner } from '../components/recommendation/RecommendationRuleBanner';
 import { formatDateTimeVi } from '../utils';
@@ -18,30 +19,25 @@ export function RecommendationPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Gợi ý ôn tập cá nhân hóa</h1>
-          <p className={styles.subtitle}>
-            Danh sách chủ đề ưu tiên ôn tập kèm lý do cụ thể và số liệu bằng chứng có thể kiểm
-            chứng.
-            {recsQuery.data ? ` · Cập nhật: ${formatDateTimeVi(recsQuery.data.as_of)}` : ''}
-          </p>
-        </div>
-
-        <div className={styles.actions}>
-          {recsQuery.data && (
-            <span className={styles.countBadge}>Hiển thị {itemCount} / tối đa 5 gợi ý</span>
-          )}
-          <button
-            type="button"
-            className={styles.refreshBtn}
-            onClick={() => void recsQuery.refetch()}
-            disabled={recsQuery.isFetching}
-          >
-            {recsQuery.isFetching ? 'Đang tải lại...' : 'Làm mới'}
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Gợi ý ôn tập cá nhân hóa"
+        subtitle={`Danh sách chủ đề ưu tiên ôn tập kèm lý do cụ thể và số liệu bằng chứng có thể kiểm chứng. Sau khi ôn và nhập kết quả mới ở trang Chi tiết chủ đề, danh sách này sẽ tự động được tính lại.${recsQuery.data ? ` · Cập nhật: ${formatDateTimeVi(recsQuery.data.as_of)}` : ''}`}
+        actions={
+          <>
+            {recsQuery.data && (
+              <span className={styles.countBadge}>Hiển thị {itemCount} / tối đa 5 gợi ý</span>
+            )}
+            <button
+              type="button"
+              className={styles.refreshBtn}
+              onClick={() => void recsQuery.refetch()}
+              disabled={recsQuery.isFetching}
+            >
+              {recsQuery.isFetching ? 'Đang tải lại...' : 'Làm mới'}
+            </button>
+          </>
+        }
+      />
 
       <RecommendationRuleBanner />
 

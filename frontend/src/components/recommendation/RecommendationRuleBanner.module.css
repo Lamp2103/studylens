@@ -1,12 +1,12 @@
 .banner {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: var(--space-3) var(--space-4);
+  gap: 6px;
+  padding: var(--space-4);
   background-color: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--color-text);
 }
 
@@ -17,4 +17,34 @@
 .formula {
   color: var(--color-text-muted);
   font-size: 0.8125rem;
+}
+
+.details {
+  margin-top: 2px;
+}
+
+.summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.exampleBox {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ruleList {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-text-muted);
 }

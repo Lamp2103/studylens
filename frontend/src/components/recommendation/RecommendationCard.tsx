@@ -44,8 +44,10 @@ export function RecommendationCard({ item }: RecommendationCardProps) {
         </div>
       </div>
 
+      {item.reason_text && <p className={styles.summaryQuote}>{item.reason_text}</p>}
+
       <div className={styles.reasonsSection}>
-        <span className={styles.sectionLabel}>Lý do hệ thống đề xuất ôn tập (FR06):</span>
+        <span className={styles.sectionLabel}>Chi tiết từng lý do đề xuất (FR06):</span>
         <ul className={styles.reasonList}>
           {item.reasons.map((reason) => (
             <li key={`${item.id}-${reason.code}`} className={styles.reasonItem}>
