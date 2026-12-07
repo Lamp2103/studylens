@@ -234,3 +234,91 @@ def test_database_failure_returns_503_on_health_and_500_on_business_routes(rel_s
             assert "database locked" not in dash.text
 
     anyio.run(_run)
+
+
+# ------------------------------------------------------------------ 5. Bổ sung độ tin cậy NFR08 (W5-B4)
+def test_invalid_inputs_are_rejected_without_corrupting_database(rel_session, monkeypatch):
+    """Dữ liệu sai biên, sai kiểu, JSON hỏng và ID không tồn tại đều bị chặn sạch, DB không đổi."""
+    from sqlalchemy import func
+
+    from app.models import Result
+
+    _pin_now(monkeypatch, WEEK5_NOW)
+    sv02 = rel_session.scalar(select(User).where(User.username == "sv02"))
+    week1_a = rel_session.scalars(select(Assessment).where(Assessment.week_no == 1)).first()
+    assert sv02 is not None and week1_a is not None
+    headers = {"Authorization": f"Bearer {create_access_token(sv02.id)}"}
+
+    count_before = rel_session.scalar(select(func.count()).select_from(Result))
+
+    invalid_payloads = [
+        {"assessment_id": week1_a.id, "score": week1_a.max_score + 1, "wrong_count": 0},
+        {"assessment_id": week1_a.id, "score": -1, "wrong_count": 0},
+        {"assessment_id": week1_a.id, "score": 5, "wrong_count": week1_a.total_questions + 1},
+        {
+            "assessment_id": week1_a.id,
+            "score": 5,
+            "wrong_count": 5,
+            "started_at": "2026-11-12T10:00:00.000Z",
+            "completed_at": "2026-11-12T09:00:00.000Z",
+        },
+        {
+            "assessment_id": week1_a.id,
+            "score": 5,
+            "wrong_count": 5,
+            "completed_at": "2099-01-01T00:00:00.000Z",
+        },
+        {
+            "assessment_id": week1_a.id,
+            "score": 5,
+            "wrong_count": 5,
+            "completed_at": "2026-02-31T10:00:00.000Z",
+        },
+        {
+            "assessment_id": week1_a.id,
+            "score": 5,
+            "wrong_count": 5,
+            "started_at": "2026-13-01T10:00:00.000Z",
+        },
+        {"assessment_id": week1_a.id, "score": 5, "wrong_count": 5, "extra_field": "x"},
+    ]
+
+    async def _run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            for payload in invalid_payloads:
+                res = await client.post("/results", json=payload, headers=headers)
+                assert res.status_code == 422, payload
+                assert res.json()["error"]["code"] == "validation_error"
+
+            # JSON hỏng cú pháp -> 422 validation_error
+            malformed = await client.post(
+                "/results",
+                content="{bad-json",
+                headers={**headers, "Content-Type": "application/json"},
+            )
+            assert malformed.status_code == 422
+            assert malformed.json()["error"]["code"] == "validation_error"
+
+            # Tài nguyên không tồn tại -> 404 not_found
+            missing_topic = await client.get("/topics/9999/results", headers=headers)
+            assert missing_topic.status_code == 404
+            assert missing_topic.json()["error"]["code"] == "not_found"
+
+            missing_assessment = await client.post(
+                "/results",
+                json={"assessment_id": 9999, "score": 5, "wrong_count": 5},
+                headers=headers,
+            )
+            assert missing_assessment.status_code == 404
+            assert missing_assessment.json()["error"]["code"] == "not_found"
+
+            # Path param sai kiểu -> 422 validation_error (không 500)
+            bad_path = await client.get("/topics/abc/results", headers=headers)
+            assert bad_path.status_code == 422
+            assert bad_path.json()["error"]["code"] == "validation_error"
+
+    anyio.run(_run)
+
+    count_after = rel_session.scalar(select(func.count()).select_from(Result))
+    assert count_after == count_before

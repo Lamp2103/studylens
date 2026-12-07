@@ -31,9 +31,14 @@ class Settings(BaseSettings):
     # Đường dẫn tuyệt đối để chạy từ thư mục nào cũng trỏ đúng file DB.
     database_url: str = f"sqlite:///{BASE_DIR / 'data' / 'studylens.db'}"
 
-    # Địa chỉ frontend được phép gọi API (Vite dev server mặc định cổng 5173).
+    # Địa chỉ frontend được phép gọi API (Vite dev: 5173, Vite preview build: 4173).
     # Trong .env viết dạng JSON: CORS_ORIGINS=["http://localhost:5173"]
-    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ]
 
     # Dùng cho JWT ở tuần 2 (FR01). Chưa dùng trong khung này.
     secret_key: str = _DEV_SECRET

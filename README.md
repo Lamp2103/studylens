@@ -24,9 +24,15 @@ Trên Linux, macOS hoặc **Git Bash (Windows)**, chạy từ thư mục gốc c
 
 # Khởi chạy đồng thời Backend (http://127.0.0.1:8000) và Frontend (http://127.0.0.1:5173)
 ./scripts/run-dev.sh
+
+# Reset và seed lại nhanh dữ liệu mô phỏng bằng một lệnh (dùng giữa các phiên usability test)
+./scripts/reset-db.sh          # Linux / macOS / Git Bash (thêm --fresh để xóa hẳn DB và migrate từ đầu)
+.\scripts\reset-db.ps1         # Windows PowerShell (thêm -Fresh để xóa hẳn DB và migrate từ đầu)
 ```
 
 > **Tài khoản mô phỏng (dữ liệu thử nghiệm, `is_synthetic = true`)**: `sv01`, `sv02`, `sv03`, `sv04`, `sv05` — mật khẩu chung: `Demo@123`. Khuyến nghị dùng **`sv02`** để trải nghiệm đầy đủ cả 3 nhóm Mạnh/Trung bình/Yếu và 3 gợi ý ôn tập có giải thích.
+>
+> **Lưu ý bảo mật khi chạy Production (`ENVIRONMENT=production`)**: Bắt buộc đặt biến `SECRET_KEY` riêng, đủ dài và ngẫu nhiên trong `backend/.env` (ví dụ sinh bằng `python -c "import secrets; print(secrets.token_urlsafe(32))"`). Ứng dụng sẽ tự động từ chối khởi động nếu giữ `SECRET_KEY` mặc định khi `ENVIRONMENT=production`.
 
 ### 2.1. Cài đặt thủ công – Backend (`backend/`)
 
@@ -91,6 +97,8 @@ npm run build
 | [`docs/05-testing/usability-test-plan.md`](./docs/05-testing/usability-test-plan.md) | Kế hoạch kiểm thử khả năng sử dụng, 5 nhiệm vụ mẫu, phiếu quan sát và mẫu thông báo `NFR07` |
 | [`docs/05-testing/sus-questionnaire.md`](./docs/05-testing/sus-questionnaire.md) | Bảng câu hỏi SUS tiếng Việt, công thức tính điểm và bảng tổng hợp kết quả |
 | [`docs/05-testing/performance-benchmark.md`](./docs/05-testing/performance-benchmark.md) | Kết quả đo hiệu năng mọi endpoint `GET` theo `NFR02` (< 2 giây) |
+| [`docs/06-report/technical-architecture-chapter.md`](./docs/06-report/technical-architecture-chapter.md) | Bản nháp chương kỹ thuật: kiến trúc, schema 7 bảng, hợp đồng API, dữ liệu mô phỏng và giới hạn (`W5-B7`) |
+| [`docs/06-report/evaluation-chapter.md`](./docs/06-report/evaluation-chapter.md) | Bản nháp chương đánh giá: phương pháp đánh giá, kết quả kiểm thử kỹ thuật `NFR01`–`NFR11` và giới hạn (`W5-C7`) |
 
 ## 4. Quy ước Đóng góp & AI Agents
 - Quy ước nhánh Git, commit và tạo Pull Request: xem [`CONTRIBUTING.md`](./CONTRIBUTING.md).

@@ -2,21 +2,22 @@ openapi: 3.1.0
 
 info:
   title: StudyLens API
-  version: 0.1.0-draft
-  summary: Hợp đồng API giữa frontend (React) và backend (FastAPI) của StudyLens.
+  version: 0.1.0
+  summary: Hợp đồng API chính thức giữa frontend (React) và backend (FastAPI) của StudyLens.
   description: |
-    **Trạng thái: BẢN NHÁP (W1-B5), chờ hai thành viên chốt ở buổi họp hợp đồng API (W1-C4).**
-    Sau khi chốt, mọi thay đổi phải sửa file này TRƯỚC, báo người kia, rồi mới viết mã.
+    **Trạng thái: BẢN CHÍNH THỨC MVP (M4 — đã đóng băng tính năng, đồng bộ 11/11 endpoint và 16 file JSON mẫu).**
+    Mọi thay đổi hợp đồng phải cập nhật file này TRƯỚC, kiểm tra qua `test_openapi_contract.py`, rồi mới sửa mã.
 
-    Phạm vi: chỉ các yêu cầu thuộc MVP (FR01 đến FR08, FR12). Các yêu cầu FR09, FR10, FR11 chưa có
-    endpoint; schema CSDL đã giữ sẵn chỗ cho chúng.
+    Phạm vi: toàn bộ các yêu cầu thuộc MVP (FR01 đến FR08, FR12). Các yêu cầu FR09, FR10, FR11 đã chốt
+    cắt khỏi phạm vi MVP trước M4 (xem `docs/01-requirements/mvp-scope.md` mục 7); schema CSDL vẫn giữ sẵn
+    chỗ cho mở rộng sau MVP.
 
     Cách tính mọi chỉ số, ngưỡng, nhãn và gợi ý được định nghĩa ở `metrics-definition.md`.
     File này chỉ mô tả hình dạng dữ liệu; các mục "xem mục X" trỏ tới tài liệu đó.
 
     ## Quy ước chung
 
-    - **Không có tiền tố `/api`** (khớp danh sách endpoint đã đề xuất). Nếu muốn thêm, chốt ở W1-C4.
+    - **Không có tiền tố `/api`** (đã chốt cho bản MVP).
     - JSON dùng `snake_case`. Dữ liệu chỉ đọc (GET) luôn là dữ liệu của người đang đăng nhập.
     - **Thời gian** là chuỗi ISO 8601 UTC kết thúc bằng `Z`, đúng 3 chữ số mili giây
       (`2026-11-12T11:00:00.000Z`). Ngày là `YYYY-MM-DD`. "Tuần hiện tại" tính theo giờ Việt Nam.
@@ -127,10 +128,9 @@ paths:
       operationId: logout
       summary: Đăng xuất
       description: |
-        Kết thúc phiên. **Giới hạn của bản nháp:** JWT không có trạng thái nên máy chủ không thu hồi
-        được token; frontend phải xóa token và dữ liệu đã tải. Token vẫn còn hiệu lực đến khi hết hạn
-        nếu bị lấy trộm. Muốn thu hồi thật thì cần danh sách token bị thu hồi (xem
-        `metrics-definition.md` mục 9, điểm cần xác nhận).
+        Kết thúc phiên và thu hồi tức thời token hiện tại theo mã định danh `jti` trong bộ nhớ máy chủ;
+        frontend đồng thời xóa token và dữ liệu đã tải. **Giới hạn MVP:** danh sách token bị thu hồi lưu
+        trong bộ nhớ tiến trình sẽ được xóa khi khởi động lại máy chủ.
       x-requirements: [FR12]
       responses:
         '204':

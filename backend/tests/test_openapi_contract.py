@@ -318,7 +318,10 @@ def test_implemented_routes_match_the_contract(spec):
             if "operationId" in op and "operationId" in spec_op:
                 assert op["operationId"] == spec_op["operationId"], f"{method.upper()} {path}"
             checked += 1
-    assert checked >= 8
+    assert set(implemented["paths"]) == set(spec["paths"]), (
+        f"Lệch tập đường dẫn giữa mã và spec: {set(implemented['paths']) ^ set(spec['paths'])}"
+    )
+    assert checked == 11
 
     impl_schemas = implemented.get("components", {}).get("schemas", {})
     spec_schemas = spec["components"]["schemas"]

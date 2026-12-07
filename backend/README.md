@@ -122,4 +122,5 @@ data/                    # file SQLite (không commit)
 - SQLite mặc định tắt khóa ngoại. `core/database.py` đã bật `PRAGMA foreign_keys=ON`
   cho mỗi kết nối, **không xóa đoạn này**.
 - File `.env` và `data/*.db` không được commit.
+- **Bảo mật Production**: Khi đặt `ENVIRONMENT=production` trong `.env`, bắt buộc phải thay `SECRET_KEY` bằng chuỗi bí mật ngẫu nhiên riêng (ứng dụng sẽ báo lỗi và từ chối khởi động nếu vẫn dùng `dev-only-secret-change-me`).
 - Thêm endpoint mới: tạo file trong `api/routes/`, rồi gắn vào `api/routes/__init__.py`.
